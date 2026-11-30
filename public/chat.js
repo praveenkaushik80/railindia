@@ -4,6 +4,8 @@
 // need no API key. This module posts the conversation to /api/chat and renders the
 // server-sent event stream: tool activity, streamed answer text, and map actions.
 
+import { t, getLang } from '/i18n.js';
+
 const $ = (id) => document.getElementById(id);
 const app = window.railIndia; // map helpers exposed by index.html
 
@@ -112,7 +114,7 @@ async function send(text) {
   activityChips.clear();
   setBusy(true);
 
-  const bubble = addBubble('assistant', '<span class="typing">Thinking…</span>');
+  const bubble = addBubble('assistant', `<span class="typing">${t('chat.thinking')}</span>`);
   let answer = '';
   let failed = false;
 
@@ -120,7 +122,7 @@ async function send(text) {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: [...history, turn] }),
+      body: JSON.stringify({ messages: [...history, turn], lang: getLang() }),
       signal: running.signal,
     });
     if (!res.ok) {
@@ -146,14 +148,14 @@ async function send(text) {
       history = [...history, turn, { role: 'assistant', content: answer }];
     } else {
       bubble.remove();
-      if (!failed) addActivity('The assistant had nothing to say. Try rephrasing.', 'failed');
+      if (!failed) addActivity(t('chat.failed'), 'failed');
     }
   } catch (e) {
     bubble.remove();
     addActivity(
       e.name === 'AbortError'
-        ? 'Stopped. This question won’t be remembered.'
-        : `Something went wrong: ${e.message}`,
+        ? t('chat.stopped')
+        : `${t('chat.error')} ${e.message}`,
       'failed',
     );
   } finally {

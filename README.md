@@ -80,3 +80,11 @@ plain question-and-answer history; nothing is stored on the server.
   IRCTC's search page (it can't be pre-filled from a link) with a "Copy details" button for the train
   number, station codes and date; EMU/MEMU/DEMU local trains (numbers starting 6 or 7) say to buy an
   unreserved ticket at the station or in the RailOne app instead.
+- The travel-time surface is drawn by `public/isochrone.js`: a canvas layer that spreads each
+  reachable station's time about 55 km (adding up to 80 minutes at the edge), takes the lowest time
+  per grid cell and shades it on a continuous YlOrRd ramp over the 1–36 h bands, multiplied over the
+  pale basemap. It redraws on zoom, pan and slider changes, and fades out at the slider's limit.
+- The interface is bilingual. `public/i18n.js` exports `t()`, `applyTranslations()`,
+  `wireLanguageSwitch()` and `onLangChange()`, with English and Hindi tables for the map page and the
+  landing page. The language comes from `?lang=`, then `localStorage` (`railindia-lang`), then the
+  browser; `/api/chat` receives it and the assistant replies in Hindi when the page is Hindi.

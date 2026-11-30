@@ -13,7 +13,7 @@
 <style>
   :root {
     --bg: #fbfaf8; --card: #fff; --fg: #1d1d1f; --muted: #6b6b70; --line: #e3e1dd;
-    --accent: #1d4ed8; --warm: #dd3497; --deep: #7a0177;
+    --accent: #1d4ed8; --warm: #cb181d; --deep: #800026;
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -34,6 +34,16 @@
   .top nav { margin-left: auto; display: flex; align-items: center; gap: 20px; font-size: 14px; }
   .top nav a { color: var(--muted); text-decoration: none; }
   .top nav a:hover { color: var(--fg); }
+
+  /* Language switcher: a small bordered pill that matches the nav links */
+  .lang-pick { display: flex; align-items: center; }
+  .lang-pick select {
+    font: inherit; font-size: 14px; color: var(--muted); background: var(--card);
+    border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer;
+  }
+  .lang-pick select:hover { border-color: #bcb9b3; color: var(--fg); }
+  .lang-pick select:focus-visible { outline: 2px solid rgba(29,78,216,.35); outline-offset: 1px; }
+  .foot-bottom .lang-pick select { font-size: 13px; padding: 4px 10px; }
 
   .btn {
     display: inline-block; padding: 11px 20px; border-radius: 999px; text-decoration: none;
@@ -138,6 +148,7 @@
     .feature:nth-child(even) .copy { order: 0; }
     .stats { grid-template-columns: repeat(2, 1fr); }
     .top nav a:not(.btn) { display: none; }
+    .top nav .lang-pick { display: flex; }
     .faq { grid-template-columns: 1fr; gap: 18px; padding-block: 36px; }
     .foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
     .foot-brand { grid-column: 1 / -1; }
@@ -149,6 +160,7 @@
     .mark { font-size: 17px; }
     .top nav { gap: 10px; }
     .btn { padding: 10px 16px; font-size: 14px; }
+    .lang-pick select { font-size: 13px; padding: 5px 10px; }
     .hero { padding-top: 20px; gap: 22px; }
     .lede { font-size: 16.5px; }
     .cta .btn { flex: 1 1 100%; text-align: center; }
@@ -178,125 +190,129 @@
   <header class="top">
     <a class="mark" href="/"><img src="/favicon.png" alt=""> RailIndia</a>
     <nav>
-      <a href="#map">The map</a>
-      <a href="#planner">Journeys</a>
-      <a href="#assistant">Assistant</a>
-      <a href="#faq">FAQ</a>
-      <a class="btn primary" href="/map">Open the map</a>
+      <a href="#map" data-i18n="home.nav.map">The map</a>
+      <a href="#planner" data-i18n="home.nav.planner">Journeys</a>
+      <a href="#assistant" data-i18n="home.nav.assistant">Assistant</a>
+      <a href="#faq" data-i18n="home.nav.faq">FAQ</a>
+      <a class="btn primary" href="/map" data-i18n="home.nav.open">Open the map</a>
+      <span class="lang-pick">
+        <select id="lang" data-lang-switch data-i18n-aria-label="lang.label" aria-label="Language">
+          <option value="en">English</option>
+          <option value="hi">हिंदी</option>
+        </select>
+      </span>
     </nav>
   </header>
 
   <section class="hero">
     <div>
-      <p class="eyebrow">Indian Railways, by travel time</p>
-      <h1>How far can you get <em>by train today?</em></h1>
-      <p class="lede">
+      <p class="eyebrow" data-i18n="home.hero.eyebrow">Indian Railways, by travel time</p>
+      <h1 data-i18n-html="home.hero.h1">How far can you get <em>by train today?</em></h1>
+      <p class="lede" data-i18n="home.hero.lede">
         Pick any of India's 8,500+ stations and the whole network recolours around it: every place
         you can reach, shaded by how long the trains take. Then set a destination and a date to get
         the fastest real journey, change by change.
       </p>
       <div class="cta">
-        <a class="btn primary" href="/map#NDLS">Explore from New Delhi</a>
-        <a class="btn ghost" href="/map#HWH/PURI">Howrah → Puri</a>
-        <span class="hint">No sign-up. Nothing to install.</span>
+        <a class="btn primary" href="/map#NDLS" data-i18n="home.hero.cta1">Explore from New Delhi</a>
+        <a class="btn ghost" href="/map#HWH/PURI" data-i18n="home.hero.cta2">Howrah → Puri</a>
+        <span class="hint" data-i18n="home.hero.hint">No sign-up. Nothing to install.</span>
       </div>
       <div class="scale">
         <div class="bar">
-          <span style="background:#7a0177"></span><span style="background:#ae017e"></span>
-          <span style="background:#dd3497"></span><span style="background:#f768a1"></span>
-          <span style="background:#fa9fb5"></span><span style="background:#fdae6b"></span>
-          <span style="background:#fd8d3c"></span><span style="background:#41b6c4"></span>
-          <span style="background:#2c7fb8"></span><span style="background:#253494"></span>
+          <span style="background:#800026"></span><span style="background:#a50f15"></span>
+          <span style="background:#cb181d"></span><span style="background:#ef3b2c"></span>
+          <span style="background:#fc4e2a"></span><span style="background:#fd8d3c"></span>
+          <span style="background:#feb24c"></span><span style="background:#fed976"></span>
+          <span style="background:#ffeda0"></span><span style="background:#ffffcc"></span>
         </div>
-        <div class="ticks"><span>0h</span><span>2h</span><span>4h</span><span>8h</span><span>18h</span><span>36h</span></div>
+        <div class="ticks"><span>1h</span><span>2h</span><span>4h</span><span>8h</span><span>18h</span><span>36h</span></div>
       </div>
     </div>
     <figure class="shot" style="margin:0">
-      <img src="/shots/map.png" alt="The RailIndia map: stations around Howrah coloured from magenta to orange by travel time, with a control panel on the left." width="1280" height="800">
-      <figcaption>Everywhere within 12 hours of Howrah Jn — 2,361 stations.</figcaption>
+      <img id="heroShot" src="/shots/map.png" alt="The RailIndia map: the area around Howrah washed in deep red fading to pale yellow by travel time, with the controls in a bar across the top." width="1280" height="800">
+      <figcaption data-i18n="home.hero.caption">Everywhere within 12 hours of Howrah Jn — 2,361 stations.</figcaption>
     </figure>
   </section>
 
-  <section class="stats" aria-label="What is in the timetable">
-    <div><b id="statStations">8,541</b><span>stations on the map</span></div>
-    <div><b id="statTrains">9,795</b><span>trains in the timetable</span></div>
-    <div><b>48h</b><span>how far the search reaches</span></div>
-    <div><b>30 min</b><span>allowed for every change</span></div>
+  <section class="stats" aria-label="What is in the timetable" data-i18n-aria-label="home.stats.label">
+    <div><b id="statStations">8,541</b><span data-i18n="home.stats.stations">stations on the map</span></div>
+    <div><b id="statTrains">9,795</b><span data-i18n="home.stats.trains">trains in the timetable</span></div>
+    <div><b data-i18n="home.stats.reach.value">48h</b><span data-i18n="home.stats.reach">how far the search reaches</span></div>
+    <div><b data-i18n="home.stats.change.value">30 min</b><span data-i18n="home.stats.change">allowed for every change</span></div>
   </section>
 
   <section class="feature" id="map">
     <div class="copy">
-      <span class="tag">The map</span>
-      <h2>A travel-time atlas of the network</h2>
-      <p>
-        Every station is a dot. Choose a starting point and each dot takes the colour of its travel
-        time — deep purple for the first hour, orange through the afternoon, blue for the far end of
-        a 36-hour ride. The slider trims the map to the time you actually have.
+      <span class="tag" data-i18n="home.map.tag">The map</span>
+      <h2 data-i18n="home.map.h2">A travel-time atlas of the network</h2>
+      <p data-i18n="home.map.p">
+        The whole country is washed in travel time. Choose a starting point and the map repaints around it — deep red for the first hour or two, orange through the afternoon, pale yellow at the far end of a 36-hour ride. The chips and the slider trim it to the time you actually have.
       </p>
       <ul>
-        <li>Left-click a dot to start there, right-click to make it the destination.</li>
-        <li>Search by station name or code, with the usual codes first: NDLS, HWH, MAS, MMCT.</li>
-        <li>Share what you are looking at — the address carries the stations and the date.</li>
+        <li data-i18n="home.map.li1">Left-click a dot to start there, right-click to make it the destination.</li>
+        <li data-i18n="home.map.li2">Search by station name or code, with the usual codes first: NDLS, HWH, MAS, MMCT.</li>
+        <li data-i18n="home.map.li3">Share what you are looking at — the address carries the stations and the date.</li>
       </ul>
-      <a class="btn ghost" href="/map#MAS">Start from Chennai Central</a>
+      <a class="btn ghost" href="/map#MAS" data-i18n="home.map.cta">Start from Chennai Central</a>
     </div>
     <figure class="shot" style="margin:0">
-      <img src="/shots/map.png" alt="Stations coloured by travel time radiating from Howrah Junction across eastern India." width="1280" height="800" loading="lazy">
+      <img id="mapShot" src="/shots/map.png" alt="Stations coloured by travel time radiating from Howrah Junction across eastern India." width="1280" height="800" loading="lazy">
     </figure>
   </section>
 
   <section class="feature" id="planner">
     <div class="copy">
-      <span class="tag">Journey planner</span>
-      <h2>The fastest way there, on the day you travel</h2>
-      <p>
+      <span class="tag" data-i18n="home.planner.tag">Journey planner</span>
+      <h2 data-i18n="home.planner.h2">The fastest way there, on the day you travel</h2>
+      <p data-i18n="home.planner.p">
         Add a destination and a date and RailIndia follows the clock and the calendar: only trains
         that actually run that day, waiting for each connection, and at least half an hour to change
         platforms. You get the total time, every leg, and the route drawn across the map.
       </p>
       <ul>
-        <li>Each leg lists train number, name, times and the days it runs.</li>
-        <li>Below it, every direct train for that pair — today's first, the rest folded away.</li>
-        <li>A booking link to IRCTC with the details ready to copy, and a note when the train is an unreserved local.</li>
+        <li data-i18n="home.planner.li1">Each leg lists train number, name, times and the days it runs.</li>
+        <li data-i18n="home.planner.li2">Below it, every direct train for that pair — today's first, the rest folded away.</li>
+        <li data-i18n="home.planner.li3">A booking link to IRCTC with the details ready to copy, and a note when the train is an unreserved local.</li>
       </ul>
-      <a class="btn ghost" href="/map#NDLS/MMCT">See New Delhi → Mumbai Central</a>
+      <a class="btn ghost" href="/map#NDLS/MMCT" data-i18n="home.planner.cta">See New Delhi → Mumbai Central</a>
     </div>
     <figure class="shot" style="margin:0">
-      <img src="/shots/journey.png" alt="A planned journey from New Delhi to Mumbai Central: 15h 40m direct on the 12952 Tejas Rajdhani, drawn as a blue line down the map." width="1280" height="800" loading="lazy">
-      <figcaption>New Delhi → Mumbai Central: 15h 40m, direct, with the route traced stop by stop.</figcaption>
+      <img id="journeyShot" src="/shots/journey.png" alt="A planned journey from New Delhi to Mumbai Central: 15h 40m direct on the 12952 Tejas Rajdhani, drawn as a blue line down the map." width="1280" height="800" loading="lazy">
+      <figcaption data-i18n="home.planner.caption">New Delhi → Mumbai Central: 15h 40m, direct, with the route traced stop by stop.</figcaption>
     </figure>
   </section>
 
   <section class="feature" id="assistant">
     <div class="copy">
-      <span class="tag">Ask RailIndia</span>
-      <h2>An assistant that reads the timetable, not the internet</h2>
-      <p>
+      <span class="tag" data-i18n="home.assistant.tag">Ask RailIndia</span>
+      <h2 data-i18n="home.assistant.h2">An assistant that reads the timetable, not the internet</h2>
+      <p data-i18n="home.assistant.p">
         Ask in plain English. The assistant looks things up in the same timetable the map uses —
         resolving station names, listing direct trains, planning journeys — and shows each lookup as
         it happens. Answers about a route also move the map underneath.
       </p>
       <div class="asks">
-        <a href="/map?ask=Fastest%20way%20from%20Delhi%20to%20Goa%3F">Fastest way from Delhi to Goa?</a>
-        <a href="/map?ask=Which%20trains%20run%20direct%20from%20Howrah%20to%20Puri%3F">Direct trains Howrah → Puri?</a>
-        <a href="/map?ask=Where%20can%20I%20get%20from%20Bengaluru%20within%206%20hours%3F">Where can I reach from Bengaluru in 6h?</a>
+        <a href="/map?ask=Fastest%20way%20from%20Delhi%20to%20Goa%3F" data-i18n="home.assistant.ask1">Fastest way from Delhi to Goa?</a>
+        <a href="/map?ask=Which%20trains%20run%20direct%20from%20Howrah%20to%20Puri%3F" data-i18n="home.assistant.ask2">Direct trains Howrah → Puri?</a>
+        <a href="/map?ask=Where%20can%20I%20get%20from%20Bengaluru%20within%206%20hours%3F" data-i18n="home.assistant.ask3">Where can I reach from Bengaluru in 6h?</a>
       </div>
       <ul>
-        <li>No API key and no account: the assistant runs on the site's own AI.</li>
-        <li>It never invents a train — if the feed doesn't have it, it says so.</li>
+        <li data-i18n="home.assistant.li1">No API key and no account: the assistant runs on the site's own AI.</li>
+        <li data-i18n="home.assistant.li2">It never invents a train — if the feed doesn't have it, it says so.</li>
       </ul>
-      <a class="btn primary" href="/map?chat=1">Ask a question</a>
+      <a class="btn primary" href="/map?chat=1" data-i18n="home.assistant.cta">Ask a question</a>
     </div>
     <figure class="shot" style="margin:0">
-      <img src="/shots/assistant.png" alt="The Ask RailIndia panel answering which trains run direct from Howrah to Puri, listing four trains with times and running days." width="1280" height="800" loading="lazy">
-      <figcaption>Every answer is built from tool lookups you can watch tick by.</figcaption>
+      <img id="assistantShot" src="/shots/assistant.png" alt="The Ask RailIndia panel answering which trains run direct from Howrah to Puri, listing four trains with times and running days." width="1280" height="800" loading="lazy">
+      <figcaption data-i18n="home.assistant.caption">Every answer is built from tool lookups you can watch tick by.</figcaption>
     </figure>
   </section>
 
   <section class="notes">
     <div>
-      <h3>Where the timetable comes from</h3>
-      <p>
+      <h3 data-i18n="home.notes.source.h3">Where the timetable comes from</h3>
+      <p data-i18n-html="home.notes.source.p">
         The community Indian Railways GTFS feed by
         <a href="https://github.com/Neo2308/indianrailways-gtfs" target="_blank" rel="noopener">Neo2308</a>,
         packaged by <a href="https://github.com/reclaimchennai/India_GTFS" target="_blank" rel="noopener">India_GTFS</a>.
@@ -304,16 +320,16 @@
       </p>
     </div>
     <div>
-      <h3>How the colours are worked out</h3>
-      <p>
+      <h3 data-i18n="home.notes.colours.h3">How the colours are worked out</h3>
+      <p data-i18n="home.notes.colours.p">
         Each leg is the fastest scheduled ride between two stops of one train, plus 30 minutes for
         every change. Waiting for a connection isn't counted, so the map is an optimistic
         typical-day estimate rather than a promise.
       </p>
     </div>
     <div>
-      <h3>Before you travel</h3>
-      <p>
+      <h3 data-i18n="home.notes.before.h3">Before you travel</h3>
+      <p data-i18n="home.notes.before.p">
         Confirm timings, fares, seat availability and live running on IRCTC or NTES. Reserved
         tickets are sold on IRCTC; unreserved local trains are bought at the station or in the
         RailOne app.
@@ -323,16 +339,16 @@
 
   <section class="faq" id="faq">
     <div>
-      <span class="tag">FAQ</span>
-      <h2>Questions people ask</h2>
-      <p class="intro">
+      <span class="tag" data-i18n="home.faq.tag">FAQ</span>
+      <h2 data-i18n="home.faq.h2">Questions people ask</h2>
+      <p class="intro" data-i18n="home.faq.intro">
         What the map can tell you, what it can't, and where the numbers come from.
       </p>
     </div>
     <div class="list">
       <details open>
-        <summary>Are these times accurate enough to plan a trip?</summary>
-        <p class="answer">
+        <summary data-i18n="home.faq.q1">Are these times accurate enough to plan a trip?</summary>
+        <p class="answer" data-i18n="home.faq.a1">
           The coloured map is an estimate. It takes the fastest scheduled ride between stops and adds
           30 minutes for each change, but it does not wait for real connections or check which days a
           train runs — so a far-away dot may be optimistic. The journey planner is the strict one: give
@@ -341,8 +357,8 @@
         </p>
       </details>
       <details>
-        <summary>How current is the timetable?</summary>
-        <p class="answer">
+        <summary data-i18n="home.faq.q2">How current is the timetable?</summary>
+        <p class="answer" data-i18n-html="home.faq.a2">
           It comes from a community GTFS feed of Indian Railways<span id="faqFeed"></span>, rebuilt into
           a compact network file that the server keeps in memory. Special trains whose calendar has
           already ended are dropped. The feed is not official and does miss some services — Vande Bharat
@@ -351,17 +367,16 @@
         </p>
       </details>
       <details>
-        <summary>What do the colours mean?</summary>
-        <p class="answer">
-          Each band is a travel time from your chosen station: deep purple within the first hour,
-          pink and orange through two to eight hours, teal and blue out to 36 hours and beyond. The
+        <summary data-i18n="home.faq.q3">What do the colours mean?</summary>
+        <p class="answer" data-i18n="home.faq.a3">
+          The colour is a travel time from your chosen station: deep red within the first hour or two, orange through two to eight hours, pale yellow out to 36 hours and beyond. The
           slider at the side cuts the map down to the time you actually have, so you can see exactly
           where a long weekend or an overnight train can take you.
         </p>
       </details>
       <details>
-        <summary>Can I book tickets here?</summary>
-        <p class="answer">
+        <summary data-i18n="home.faq.q4">Can I book tickets here?</summary>
+        <p class="answer" data-i18n="home.faq.a4">
           No. RailIndia only reads a timetable; it has no fares, no seat availability and no payments.
           Every train in the planner links to IRCTC's search page with a "Copy details" button for the
           train number, station codes and date, because IRCTC can't be pre-filled from a link.
@@ -369,8 +384,8 @@
         </p>
       </details>
       <details>
-        <summary>Do I need an API key for the assistant?</summary>
-        <p class="answer">
+        <summary data-i18n="home.faq.q5">Do I need an API key for the assistant?</summary>
+        <p class="answer" data-i18n="home.faq.a5">
           No. The assistant runs on the site's own AI, server-side, so there is nothing to sign up for.
           It answers only from the timetable through four lookups — find stations, direct trains,
           fastest journey, reachable within — and you can watch each one run. If the feed has no answer,
@@ -378,16 +393,16 @@
         </p>
       </details>
       <details>
-        <summary>Is anything stored about me?</summary>
-        <p class="answer">
+        <summary data-i18n="home.faq.q6">Is anything stored about me?</summary>
+        <p class="answer" data-i18n="home.faq.a6">
           There are no accounts and no tracking of your searches. The chat history lives in your browser
           tab only and disappears when you close it; the server keeps nothing between requests. Links you
           share carry just the station codes and date in the address.
         </p>
       </details>
       <details>
-        <summary>Does it work on a phone?</summary>
-        <p class="answer">
+        <summary data-i18n="home.faq.q7">Does it work on a phone?</summary>
+        <p class="answer" data-i18n="home.faq.a7">
           Yes. The map, the planner and the assistant all work in a mobile browser. Tap a station to
           start from it and long-press one to set it as the destination; the panels stack above the map
           so you can scroll through the legs of a journey one-handed.
@@ -397,77 +412,143 @@
   </section>
 
   <section class="closing">
-    <h2>Pick a station. See the country shrink.</h2>
-    <p>The whole network, recoloured in a second.</p>
-    <a class="btn primary" href="/map">Open the map</a>
+    <h2 data-i18n="home.closing.h2">Pick a station. See the country shrink.</h2>
+    <p data-i18n="home.closing.p">The whole network, recoloured in a second.</p>
+    <a class="btn primary" href="/map" data-i18n="home.closing.cta">Open the map</a>
   </section>
 
   <footer>
     <div class="foot-grid">
       <div class="foot-brand">
         <a class="mark" href="/"><img src="/favicon.png" alt=""> RailIndia</a>
-        <p>
+        <p data-i18n="home.footer.about">
           A travel-time map of the Indian Railways network, built from an open timetable feed.
           Free to use, no account, nothing stored about you.
         </p>
       </div>
       <div class="foot-col">
-        <h3>Explore</h3>
+        <h3 data-i18n="home.footer.explore">Explore</h3>
         <ul>
-          <li><a href="/map">The map</a></li>
-          <li><a href="/map#NDLS/MMCT">Journey planner</a></li>
-          <li><a href="/map?chat=1">Ask RailIndia</a></li>
-          <li><a href="#faq">FAQ</a></li>
+          <li><a href="/map" data-i18n="home.footer.explore.map">The map</a></li>
+          <li><a href="/map#NDLS/MMCT" data-i18n="home.footer.explore.planner">Journey planner</a></li>
+          <li><a href="/map?chat=1" data-i18n="home.footer.explore.assistant">Ask RailIndia</a></li>
+          <li><a href="#faq" data-i18n="home.footer.explore.faq">FAQ</a></li>
         </ul>
       </div>
       <div class="foot-col">
-        <h3>Data</h3>
+        <h3 data-i18n="home.footer.data">Data</h3>
         <ul>
-          <li><a href="https://github.com/Neo2308/indianrailways-gtfs" target="_blank" rel="noopener">GTFS feed source</a></li>
-          <li><a href="https://github.com/reclaimchennai/India_GTFS" target="_blank" rel="noopener">India_GTFS package</a></li>
-          <li><a href="https://enquiry.indianrail.gov.in/ntes/" target="_blank" rel="noopener">Live running (NTES)</a></li>
-          <li><a href="https://www.irctc.co.in/nget/train-search" target="_blank" rel="noopener">Book on IRCTC</a></li>
+          <li><a href="https://github.com/Neo2308/indianrailways-gtfs" target="_blank" rel="noopener" data-i18n="home.footer.data.gtfs">GTFS feed source</a></li>
+          <li><a href="https://github.com/reclaimchennai/India_GTFS" target="_blank" rel="noopener" data-i18n="home.footer.data.package">India_GTFS package</a></li>
+          <li><a href="https://enquiry.indianrail.gov.in/ntes/" target="_blank" rel="noopener" data-i18n="home.footer.data.ntes">Live running (NTES)</a></li>
+          <li><a href="https://www.irctc.co.in/nget/train-search" target="_blank" rel="noopener" data-i18n="home.footer.data.irctc">Book on IRCTC</a></li>
         </ul>
       </div>
       <div class="foot-col">
-        <h3>Contact</h3>
+        <h3 data-i18n="home.footer.contact">Contact</h3>
         <!-- Replace these placeholder contact links with your own address and handles. -->
         <ul>
           <li><a href="mailto:hello@railindia.example">hello@railindia.example</a></li>
-          <li><a href="mailto:hello@railindia.example?subject=RailIndia%20bug%20report">Report a problem</a></li>
-          <li><a href="mailto:hello@railindia.example?subject=Missing%20or%20wrong%20train">Timetable correction</a></li>
-          <li><a href="/health">Service status</a></li>
+          <li><a href="mailto:hello@railindia.example?subject=RailIndia%20bug%20report" data-i18n="home.footer.contact.bug">Report a problem</a></li>
+          <li><a href="mailto:hello@railindia.example?subject=Missing%20or%20wrong%20train" data-i18n="home.footer.contact.correction">Timetable correction</a></li>
+          <li><a href="/health" data-i18n="home.footer.contact.status">Service status</a></li>
         </ul>
       </div>
     </div>
     <div class="foot-bottom">
-      <span>© <span id="year">2026</span> RailIndia</span>
-      <span>Timetable data © its contributors</span>
-      <span>Basemap © Esri · Map rendering by Leaflet</span>
-      <span style="margin-left:auto">Not affiliated with Indian Railways or IRCTC.</span>
+      <span data-i18n-html="home.footer.copyright">© <span id="year">2026</span> RailIndia</span>
+      <span data-i18n="home.footer.dataCredit">Timetable data © its contributors</span>
+      <span data-i18n="home.footer.mapCredit">Basemap © Esri · Map rendering by Leaflet</span>
+      <span class="lang-pick">
+        <select id="langFoot" data-lang-switch data-i18n-aria-label="lang.label" aria-label="Language">
+          <option value="en">English</option>
+          <option value="hi">हिंदी</option>
+        </select>
+      </span>
+      <span style="margin-left:auto" data-i18n="home.footer.disclaimer">Not affiliated with Indian Railways or IRCTC.</span>
     </div>
   </footer>
 </div>
 
 <script>
   // Keep the headline numbers honest: they come from the timetable the server loaded.
+  // The raw values are kept on window so the language switch can re-format them.
+  window.railIndiaHome = { stationCount: null, trainCount: null, feedVersion: null };
+  window.railIndiaRenderStats = () => {
+    const d = window.railIndiaHome;
+    const locale = document.documentElement.lang === 'hi' ? 'hi-IN' : 'en-IN';
+    if (d.stationCount !== null) {
+      document.getElementById('statStations').textContent = d.stationCount.toLocaleString(locale);
+    }
+    if (d.trainCount) {
+      document.getElementById('statTrains').textContent = d.trainCount.toLocaleString(locale);
+    }
+    if (d.feedVersion) {
+      const date = d.feedVersion.slice(0, 10);
+      const stamp = window.railIndiaT ? window.railIndiaT('home.feedDate', { date }) : `, feed of ${date}`;
+      const faq = window.railIndiaT
+        ? window.railIndiaT('home.faqFeed', { date })
+        : ` (the build on this site is the ${date} feed)`;
+      const feedEl = document.getElementById('feedDate');
+      const faqEl = document.getElementById('faqFeed');
+      if (feedEl) feedEl.textContent = stamp;
+      if (faqEl) faqEl.textContent = faq;
+    }
+  };
   fetch('/api/stations')
     .then((r) => r.json())
     .then((d) => {
-      document.getElementById('statStations').textContent = d.stations.length.toLocaleString('en-IN');
       const meta = d.meta || {};
-      if (meta.trainCount) {
-        document.getElementById('statTrains').textContent = meta.trainCount.toLocaleString('en-IN');
-      }
-      const version = meta.feedVersion;
-      if (version) {
-        document.getElementById('feedDate').textContent = `, feed of ${version.slice(0, 10)}`;
-        document.getElementById('faqFeed').textContent = ` (the build on this site is the ${version.slice(0, 10)} feed)`;
-      }
+      window.railIndiaHome = {
+        stationCount: d.stations.length,
+        trainCount: meta.trainCount || null,
+        feedVersion: meta.feedVersion || null,
+      };
+      window.railIndiaRenderStats();
     })
     .catch(() => { /* the static numbers stay */ });
 
   document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+<script type="module">
+  import { applyTranslations, wireLanguageSwitch, t, onLangChange } from '/i18n.js';
+
+  // The plain script above formats the live numbers; it needs t() once the module is loaded.
+  window.railIndiaT = t;
+
+  const stampYear = () => {
+    const el = document.getElementById('year');
+    if (el) el.textContent = new Date().getFullYear();
+  };
+  const stampHead = () => {
+    document.title = t('home.title');
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', t('home.description'));
+  };
+  const stampAlts = () => {
+    const alts = {
+      heroShot: 'home.hero.imgAlt',
+      mapShot: 'home.map.imgAlt',
+      journeyShot: 'home.planner.imgAlt',
+      assistantShot: 'home.assistant.imgAlt',
+    };
+    for (const [id, key] of Object.entries(alts)) {
+      const el = document.getElementById(id);
+      if (el) el.alt = t(key);
+    }
+  };
+  const refresh = () => {
+    stampHead();
+    stampAlts();
+    // data-i18n-html rewrote the spans the stats script writes into, so fill them again.
+    stampYear();
+    window.railIndiaRenderStats();
+  };
+
+  applyTranslations();
+  wireLanguageSwitch();
+  refresh();
+  onLangChange(refresh);
 </script>
 </body>
 </html>

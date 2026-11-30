@@ -8,25 +8,99 @@
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  :root { --bg: #fff; --fg: #1d1d1f; --muted: #6b6b70; --line: #d9d9de; --hover: #eef1f6; --warn: #a1460b; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
-  #map { position: absolute; inset: 0; }
-  .basemap { filter: contrast(.9) brightness(1.04); } /* keep the coloured dots readable */
-  .panel {
-    position: absolute; z-index: 1000; top: 12px; left: 12px; width: min(360px, calc(100% - 24px));
-    max-height: calc(100% - 24px); overflow-y: auto;
-    background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px;
-    box-shadow: 0 4px 16px rgba(0,0,0,.12);
+  :root {
+    --bg: #fff; --fg: #1d1d1f; --muted: #6b6b70; --line: #e2e2e6; --hover: #f2f3f5;
+    --warn: #a1460b; --accent: #1d4ed8; --bar: 112px;
   }
-  h1 { font-size: 17px; margin: 0 0 2px; }
-  .sub { color: var(--muted); margin: 0 0 4px; }
-  label { display: block; font-weight: 600; margin: 10px 0 4px; }
-  label .opt { font-weight: 400; color: var(--muted); }
-  input[type=search], input[type=date] { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; }
+
+  /* ---- Top bar: brand, the two stations, the date and the language ---- */
+  .bar {
+    position: absolute; z-index: 1200; inset: 0 0 auto 0; background: var(--bg);
+    border-bottom: 1px solid var(--line); box-shadow: 0 1px 6px rgba(20,16,10,.06);
+  }
+  .bar-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -.02em; font-size: 16px; text-decoration: none; color: inherit; white-space: nowrap; }
+  .brand img { width: 24px; height: 24px; }
+  .fields { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+  .field { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 180px; max-width: 280px; }
+  .field > span { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .field .opt { text-transform: none; letter-spacing: 0; }
+  input[type=search], input[type=date], select {
+    width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: inherit;
+  }
+  input[type=search]:focus, input[type=date]:focus, select:focus { outline: 2px solid rgba(29,78,216,.35); outline-offset: 1px; }
+  .lang { display: flex; align-items: center; gap: 6px; }
+  .lang select { width: auto; padding: 6px 8px; }
+
+  /* ---- Travel-time chips and slider ---- */
+  .times-row { display: flex; align-items: center; gap: 14px; padding: 0 16px 10px; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+  .chips button {
+    border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 11px;
+    font-size: 13px; white-space: nowrap; color: var(--muted);
+  }
+  .chips button:hover { background: var(--hover); color: var(--fg); }
+  .chips button[aria-pressed=true] { background: #1d1d1f; border-color: #1d1d1f; color: #fff; }
+  .slider { display: flex; align-items: center; gap: 10px; margin-left: auto; min-width: 220px; }
+  .slider label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .slider output { font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 160px; accent-color: #cb181d; }
+
+  /* ---- Map ---- */
+  #map { position: absolute; inset: var(--bar) 0 0 0; }
+  .basemap { filter: saturate(.25) brightness(1.06); }
+  .iso-surface { mix-blend-mode: multiply; }
+  .leaflet-container { background: #eef0f2; font: inherit; }
+
+  /* ---- Floating cards over the map ---- */
+  .card {
+    position: absolute; z-index: 1000; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 12px; box-shadow: 0 6px 24px rgba(20,16,10,.14);
+  }
+  .results {
+    top: calc(var(--bar) + 12px); left: 12px; width: min(370px, calc(100% - 24px));
+    max-height: calc(100% - var(--bar) - 24px); overflow-y: auto; padding: 14px;
+  }
+  .results:empty, .results.empty { display: none; }
+  .legend-card { left: 12px; bottom: 22px; padding: 10px 12px; max-width: min(330px, calc(100% - 24px)); }
+  .legend-card h2 { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; font-weight: 700; }
+  .legend { display: flex; border-radius: 4px; overflow: hidden; }
+  .legend span { flex: 1; height: 10px; }
+  .ticks { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat { margin-top: 8px; font-size: 13px; }
+  .hint { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+  .message { color: var(--warn); font-size: 12px; margin: 0 0 8px; }
+  .message:empty { display: none; }
+
+  /* ---- Station search dropdown ---- */
+  .combo { position: relative; }
+  .options {
+    position: absolute; z-index: 1300; top: calc(100% + 3px); left: 0; right: 0; margin: 0; padding: 4px 0;
+    list-style: none; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: 0 8px 20px rgba(20,16,10,.18); max-height: 280px; overflow-y: auto; min-width: 260px;
+  }
+  .options[hidden] { display: none; }
+  .options li { padding: 6px 10px; display: flex; justify-content: space-between; gap: 8px; }
+  .options li[role=option] { cursor: pointer; }
+  .options li[aria-selected=true], .options li[role=option]:hover { background: var(--hover); }
+  .options li.hint { color: var(--warn); font-size: 12px; }
+  .options .code { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .options mark { background: none; font-weight: 700; color: inherit; }
+
+  /* ---- Journey and direct trains ---- */
+  #journey:empty, #direct:empty { display: none; }
+  #journey .total { font-weight: 700; font-size: 16px; }
   #journey .notice { color: var(--warn); font-size: 13px; margin: 4px 0 0; }
-  #direct { margin-top: 10px; }
-  #direct:empty { display: none; }
+  #journey ol { list-style: none; margin: 8px 0 0; padding: 0; }
+  #journey li.leg { border-left: 4px solid; padding: 2px 0 2px 8px; margin: 4px 0; }
+  #journey .train { font-weight: 600; }
+  #journey .times, #journey .change { color: var(--muted); font-size: 13px; }
+  #journey .change { padding: 2px 0 2px 12px; }
+  #direct { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
   #direct h3 { font-size: 14px; margin: 0 0 4px; }
   #direct ol { list-style: none; margin: 0; padding: 0; }
   #direct li { padding: 4px 0; border-bottom: 1px solid var(--line); }
@@ -36,54 +110,21 @@
   #direct .times { color: var(--muted); font-size: 13px; }
   #direct summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 4px 0; }
   .book { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 3px; font-size: 12px; }
-  .book a { color: #1d4ed8; font-weight: 600; }
-  .book button { font: inherit; font-size: 12px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--fg); cursor: pointer; }
+  .book a { color: var(--accent); font-weight: 600; }
+  .book button { font-size: 12px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--fg); }
   .book button:hover { background: var(--hover); }
   .book-note { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
-  .combo { position: relative; }
-  .options {
-    position: absolute; z-index: 1; top: calc(100% + 2px); left: 0; right: 0; margin: 0; padding: 4px 0;
-    list-style: none; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
-    box-shadow: 0 4px 12px rgba(0,0,0,.15); max-height: 260px; overflow-y: auto;
-  }
-  .options[hidden] { display: none; }
-  .options li { padding: 6px 10px; display: flex; justify-content: space-between; gap: 8px; }
-  .options li[role=option] { cursor: pointer; }
-  .options li[aria-selected=true], .options li[role=option]:hover { background: var(--hover); }
-  .options li.hint { color: var(--warn); font-size: 12px; }
-  .options .code { color: var(--muted); font-variant-numeric: tabular-nums; }
-  .options mark { background: none; font-weight: 700; color: inherit; }
-  .message { color: var(--warn); font-size: 12px; margin: 4px 0 0; min-height: 0; }
-  .message:empty { display: none; }
-  #journey { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
-  #journey:empty { display: none; }
-  #journey .total { font-weight: 600; font-size: 15px; }
-  #journey ol { list-style: none; margin: 8px 0 0; padding: 0; }
-  #journey li.leg { border-left: 4px solid; padding: 2px 0 2px 8px; margin: 4px 0; }
-  #journey .train { font-weight: 600; }
-  #journey .times, #journey .change { color: var(--muted); font-size: 13px; }
-  #journey .change { padding: 2px 0 2px 12px; }
-  input[type=range] { width: 100%; }
-  .legend { display: flex; margin-top: 8px; border-radius: 4px; overflow: hidden; }
-  .legend span { flex: 1; height: 10px; }
-  .ticks { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
-  .stat { margin-top: 10px; }
-  .note { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
-  .note a { color: inherit; }
-  .home { display: inline-block; color: var(--muted); font-size: 12px; text-decoration: none; margin-bottom: 6px; }
-  .home:hover { color: var(--fg); }
 
-  /* Chat */
-  button { font: inherit; cursor: pointer; }
+  /* ---- Chat ---- */
   .chat-open {
-    position: absolute; z-index: 1000; right: 16px; bottom: 28px; padding: 10px 16px;
-    border: 0; border-radius: 999px; background: #1d4ed8; color: #fff; font-weight: 600;
-    box-shadow: 0 4px 16px rgba(0,0,0,.25);
+    position: absolute; z-index: 1000; right: 16px; bottom: 24px; padding: 10px 16px;
+    border: 0; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600;
+    box-shadow: 0 6px 20px rgba(20,16,10,.3);
   }
   .chat {
-    position: absolute; z-index: 1100; top: 12px; right: 12px; bottom: 12px; width: min(400px, calc(100% - 24px));
-    display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line);
-    border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.18); overflow: hidden;
+    position: absolute; z-index: 1100; top: calc(var(--bar) + 12px); right: 12px; bottom: 12px;
+    width: min(400px, calc(100% - 24px)); display: flex; flex-direction: column; background: var(--bg);
+    border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(20,16,10,.18); overflow: hidden;
   }
   .chat[hidden], .chat [hidden] { display: none !important; }
   .chat header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
@@ -91,19 +132,14 @@
   .chat header small { color: var(--muted); font-weight: 400; }
   .link-btn { background: none; border: 0; color: var(--muted); padding: 4px; text-decoration: underline; font-size: 12px; }
   .icon-btn { background: none; border: 0; font-size: 20px; line-height: 1; padding: 2px 6px; color: var(--fg); }
-  .chat-key { padding: 14px; overflow-y: auto; }
-  .chat-key p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
-  .chat-key input { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
-  .primary { margin-top: 8px; padding: 8px 14px; border: 0; border-radius: 6px; background: #1d4ed8; color: #fff; font-weight: 600; }
-  .primary:disabled { opacity: .6; }
-  .error { color: var(--warn); font-size: 13px; min-height: 0; margin: 6px 0 0; }
+  .error { color: var(--warn); font-size: 13px; margin: 6px 0 0; }
   .chat-main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   .chat-log { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
   .msg { max-width: 88%; padding: 8px 12px; border-radius: 12px; overflow-wrap: anywhere; }
   .msg p { margin: 0 0 6px; } .msg p:last-child { margin-bottom: 0; }
   .msg ul, .msg ol { margin: 4px 0; padding-left: 20px; }
   .msg code { font-size: 12px; background: rgba(0,0,0,.06); padding: 1px 4px; border-radius: 4px; }
-  .msg.user { align-self: flex-end; background: #1d4ed8; color: #fff; border-bottom-right-radius: 4px; }
+  .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
   .msg.user code { background: rgba(255,255,255,.2); }
   .msg.assistant { align-self: flex-start; background: var(--hover); border-bottom-left-radius: 4px; }
   .typing { color: var(--muted); font-style: italic; }
@@ -116,154 +152,212 @@
   .suggestions button { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 10px; font-size: 12px; }
   .suggestions button:hover { background: var(--hover); }
   .chat-form { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); }
-  .chat-form textarea { flex: 1; resize: none; padding: 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; height: 40px; }
-  .chat-form button { padding: 0 14px; border: 0; border-radius: 6px; background: #1d4ed8; color: #fff; font-weight: 600; }
+  .chat-form textarea { flex: 1; resize: none; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; height: 40px; }
+  .chat-form button { padding: 0 14px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; }
   .chat-form button.stop { background: var(--warn); }
+
+  @media (max-width: 760px) {
+    .bar-row { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+    .brand { font-size: 15px; width: 100%; }
+    .fields { flex-wrap: wrap; gap: 8px; }
+    .field { max-width: none; flex: 1 1 140px; }
+    .times-row { flex-wrap: wrap; gap: 8px; padding: 0 12px 8px; }
+    .slider { margin-left: 0; width: 100%; }
+    input[type=range] { flex: 1; width: auto; }
+    .results { max-height: 46%; }
+    .legend-card { display: block; bottom: 14px; padding: 8px 10px; }
+    .legend-card .hint { display: none; }
+    .lang select { padding: 5px 6px; font-size: 13px; }
+    .chat { top: calc(var(--bar) + 8px); left: 8px; right: 8px; width: auto; }
+  }
 </style>
 </head>
 <body>
+
+<header class="bar">
+  <div class="bar-row">
+    <a class="brand" href="/"><img src="/favicon.png" alt=""> RailIndia</a>
+    <div class="fields">
+      <label class="field combo">
+        <span data-i18n="map.from">From</span>
+        <input id="from" type="search" autocomplete="off" data-i18n-placeholder="map.from.placeholder"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fromOptions">
+        <ul id="fromOptions" class="options" role="listbox" hidden></ul>
+      </label>
+      <label class="field combo">
+        <span><span data-i18n="map.to">To</span> <span class="opt">(<span data-i18n="map.to.optional">optional</span>)</span></span>
+        <input id="to" type="search" autocomplete="off" data-i18n-placeholder="map.to.placeholder"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="toOptions">
+        <ul id="toOptions" class="options" role="listbox" hidden></ul>
+      </label>
+      <label class="field" style="flex:0 1 160px">
+        <span data-i18n="map.date">Travel date</span>
+        <input id="date" type="date" required>
+      </label>
+    </div>
+    <div class="lang">
+      <label for="lang" class="visually-hidden" style="font-size:12px;color:var(--muted)" data-i18n="lang.label">Language</label>
+      <select id="lang" data-lang-switch></select>
+    </div>
+  </div>
+  <div class="times-row">
+    <div class="chips" id="chips" role="group" aria-labelledby="hoursLabel"></div>
+    <div class="slider">
+      <label for="hours" id="hoursLabel" data-i18n="map.hours">Maximum travel time</label>
+      <input id="hours" type="range" min="1" max="36" value="12">
+      <output id="hoursOut" for="hours"></output>
+    </div>
+  </div>
+</header>
+
 <div id="map"></div>
-<div class="panel">
-  <a class="home" href="/">← RailIndia home</a>
-  <h1>RailIndia</h1>
-  <p class="sub">How far can you get by train? Pick a station or click a dot on the map (right-click a dot to set it as destination).</p>
 
-  <label for="from">Starting station</label>
-  <div class="combo">
-    <input id="from" type="search" placeholder="Type a station name or code, e.g. NDLS" autocomplete="off"
-      role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fromOptions">
-    <ul id="fromOptions" class="options" role="listbox" aria-label="Matching starting stations" hidden></ul>
-  </div>
-
-  <label for="to">Destination station <span class="opt">(optional)</span></label>
-  <div class="combo">
-    <input id="to" type="search" placeholder="Where to? e.g. MMCT" autocomplete="off"
-      role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="toOptions">
-    <ul id="toOptions" class="options" role="listbox" aria-label="Matching destination stations" hidden></ul>
-  </div>
-  <label for="date">Travel date</label>
-  <input id="date" type="date" required>
+<section class="card results empty" id="results" aria-live="polite">
   <p class="message" id="message" role="status"></p>
-  <div id="journey" aria-live="polite"></div>
-  <div id="direct" aria-live="polite"></div>
+  <div id="journey"></div>
+  <div id="direct"></div>
+</section>
 
-  <label for="hours">Within <span id="hoursOut"></span> hours</label>
-  <input id="hours" type="range" min="1" max="36" value="12">
+<div class="card legend-card">
+  <h2 data-i18n="map.legend.scale">Travel time</h2>
   <div class="legend" id="legend"></div>
   <div class="ticks" id="ticks"></div>
   <div class="stat" id="stat" aria-live="polite"></div>
-  <p class="note">
-    Map: fastest scheduled ride per leg, plus 30 min per change of train; waiting for a connection is not counted.
-    Destination: the shortest real journey leaving on your travel date, using only trains that run that day and waiting for each with at least 30 min to change.
-    Timetable: community GTFS by <a href="https://github.com/Neo2308/indianrailways-gtfs" target="_blank" rel="noopener">Neo2308</a>
-    via <a href="https://github.com/reclaimchennai/India_GTFS" target="_blank" rel="noopener">India_GTFS</a><span id="feedDate"></span>.
-    Not official Indian Railways data.
-  </p>
+  <p class="hint" data-i18n="map.hint"></p>
+  <p class="hint" data-i18n-html="notes.source"></p>
 </div>
 
-<button id="chatOpen" class="chat-open" type="button">Ask RailIndia</button>
-<section id="chat" class="chat" aria-label="Chat with the RailIndia assistant" hidden>
+<button id="chatOpen" class="chat-open" type="button" data-i18n="chat.open">Ask RailIndia</button>
+<section id="chat" class="chat" aria-label="RailIndia assistant" hidden>
   <header>
-    <h2>Ask RailIndia <small>· built-in AI</small></h2>
-    <button id="chatClear" class="link-btn" type="button">Clear chat</button>
-    <button id="chatClose" class="icon-btn" type="button" aria-label="Close chat">×</button>
+    <h2><span data-i18n="chat.title">Ask RailIndia</span> <small data-i18n="chat.subtitle">· built-in AI</small></h2>
+    <button id="chatClear" class="link-btn" type="button" data-i18n="chat.clear">Clear chat</button>
+    <button id="chatClose" class="icon-btn" type="button" data-i18n-aria-label="chat.close">×</button>
   </header>
   <div id="chatMain" class="chat-main">
     <div id="chatLog" class="chat-log" role="log" aria-live="polite"></div>
     <div id="chatSuggestions" class="suggestions">
-      <button type="button">Fastest way from Delhi to Goa?</button>
-      <button type="button">Which trains run direct from Howrah to Puri?</button>
-      <button type="button">Where can I get from Bengaluru within 6 hours?</button>
+      <button type="button" data-i18n="chat.suggestion1"></button>
+      <button type="button" data-i18n="chat.suggestion2"></button>
+      <button type="button" data-i18n="chat.suggestion3"></button>
     </div>
     <form id="chatForm" class="chat-form">
-      <textarea id="chatInput" placeholder="Ask about trains, routes, travel times…" aria-label="Message"></textarea>
-      <button id="chatSend" type="submit">Send</button>
-      <button id="chatStop" class="stop" type="button" hidden>Stop</button>
+      <textarea id="chatInput" data-i18n-placeholder="chat.placeholder" data-i18n-aria-label="chat.placeholder"></textarea>
+      <button id="chatSend" type="submit" data-i18n="chat.send">Send</button>
+      <button id="chatStop" class="stop" type="button" hidden data-i18n="chat.stop">Stop</button>
     </form>
   </div>
 </section>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-// Hour bands and their colours, closest first.
-const BANDS = [1, 2, 3, 4, 6, 8, 12, 18, 24, 36];
-const COLORS = ['#7a0177', '#ae017e', '#dd3497', '#f768a1', '#fa9fb5', '#fdae6b', '#fd8d3c', '#41b6c4', '#2c7fb8', '#253494'];
-const bandColor = (min) => COLORS[BANDS.findIndex((h) => min <= h * 60)] || COLORS[COLORS.length - 1];
-const LEG_COLORS = ['#1d4ed8', '#047857', '#b45309', '#7c3aed']; // journey legs, cycled
+<script type="module">
+import { t, applyTranslations, wireLanguageSwitch, onLangChange, getLang } from '/i18n.js';
+import { createSurface, BANDS, COLORS, bandColor } from '/isochrone.js';
+
+const LEG_COLORS = ['#1d4ed8', '#047857', '#7c3aed', '#b45309']; // journey legs, cycled
+const CHIP_HOURS = [1, 2, 3, 4, 6, 8, 12, 18, 24, 36];
 
 const map = L.map('map', { preferCanvas: true, zoomControl: false }).setView([22.5, 80], 5);
 L.control.zoom({ position: 'topright' }).addTo(map);
-// Esri's light grey canvas: a pale basemap that keeps the coloured dots readable.
+// Esri's light grey canvas: a pale basemap that lets the travel-time surface carry the colour.
 L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
   attribution: 'Tiles &copy; Esri — Esri, DeLorme, NAVTEQ',
   maxZoom: 12, className: 'basemap',
 }).addTo(map);
+const surface = createSurface(L, map);
 const routeLayer = L.layerGroup().addTo(map);
 
 const $ = (id) => document.getElementById(id);
 const fmt = (min) => `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m`;
-// Date and time `min` minutes after midnight starting `dateIso` (YYYY-MM-DD), e.g. "Fri, 27 Nov, 16:55".
+const locale = () => (getLang() === 'hi' ? 'hi-IN' : 'en-GB');
+// Date and time `min` minutes after midnight starting `dateIso` (YYYY-MM-DD).
 const when = (min, dateIso) => new Date(Date.parse(`${dateIso}T00:00:00Z`) + min * 60000)
-  .toLocaleString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  .toLocaleString(locale(), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const dayLabel = (dateIso) => new Date(`${dateIso}T00:00:00Z`)
+  .toLocaleDateString(locale(), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
 // IRCTC's search page can't be pre-filled from a link, so each train gets the link plus a
 // button that copies what to enter there (train, station codes, date as IRCTC shows it).
 const IRCTC_SEARCH = 'https://www.irctc.co.in/nget/train-search';
 const addDays = (dateIso, n) => new Date(Date.parse(`${dateIso}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const label = (i) => `${stations[i][1]} (${stations[i][0]})`;
+// Today's date where the visitor is, as YYYY-MM-DD.
+const localToday = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+
 function bookingActions(train, fromCode, toCode, dateIso, runs) {
   // Numbers starting 6 or 7 are EMU/MEMU/DEMU local trains: unreserved, not sold on IRCTC.
-  if (/^[67]/.test(train)) {
-    return '<span class="book">Unreserved local train: buy a ticket at the station or in the RailOne app.</span>';
-  }
-  const when = dateIso ? dateIso.split('-').reverse().join('/') : `runs ${runs}`;
-  const details = `Train ${train}: ${fromCode} → ${toCode}, ${when}`;
-  return `<span class="book"><a href="${IRCTC_SEARCH}" target="_blank" rel="noopener">Book on IRCTC ↗</a>` +
-    `<button type="button" data-copy="${escapeHtml(details)}" aria-label="Copy booking details for train ${escapeHtml(train)}">Copy details</button></span>`;
+  if (/^[67]/.test(train)) return `<span class="book">${escapeHtml(t('book.unreserved'))}</span>`;
+  const on = dateIso ? dateIso.split('-').reverse().join('/') : runs;
+  const details = `Train ${train}: ${fromCode} → ${toCode}, ${on}`;
+  return `<span class="book"><a href="${IRCTC_SEARCH}" target="_blank" rel="noopener">${escapeHtml(t('book.irctc'))}</a>` +
+    `<button type="button" data-copy="${escapeHtml(details)}">${escapeHtml(t('book.copy'))}</button></span>`;
 }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-copy]');
   if (!b) return;
   try {
     await navigator.clipboard.writeText(b.dataset.copy);
-    b.textContent = 'Copied';
+    b.textContent = t('book.copied');
   } catch {
     b.textContent = b.dataset.copy; // clipboard blocked: show the details to copy by hand
   }
-  setTimeout(() => { b.textContent = 'Copy details'; }, 2500);
+  setTimeout(() => { b.textContent = t('book.copy'); }, 2500);
 });
-// Today's date where the visitor is, as YYYY-MM-DD.
-const localToday = () => {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
-const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const label = (i) => `${stations[i][1]} (${stations[i][0]})`;
 
 let stations = [], markers = [], times = null, origin = null, dest = null;
 let byCode = new Map(); // station code -> index
 let journeyRequest = 0; // ignore journey responses that arrive after a newer choice
 
 $('legend').innerHTML = COLORS.map((c) => `<span style="background:${c}"></span>`).join('');
-$('ticks').innerHTML = ['0', ...BANDS].filter((_, i) => i % 2 === 0 || i === BANDS.length).map((h) => `<span>${h}h</span>`).join('');
+const renderTicks = () => {
+  $('ticks').innerHTML = [1, 4, 8, 18, 36].map((h) => `<span>${t('map.hours.value', { h })}</span>`).join('');
+};
+renderTicks();
+onLangChange(renderTicks);
+$('chips').innerHTML = CHIP_HOURS.map((h) => `<button type="button" data-hours="${h}" aria-pressed="false"></button>`).join('');
+
+function paintChips() {
+  const hours = +$('hours').value;
+  $('chips').querySelectorAll('button').forEach((b) => {
+    b.textContent = t('map.hours.chip', { h: b.dataset.hours });
+    b.setAttribute('aria-pressed', String(+b.dataset.hours === hours));
+  });
+  $('hoursOut').textContent = t('map.hours.value', { h: hours });
+}
 
 function render() {
   const maxMin = +$('hours').value * 60;
-  $('hoursOut').textContent = $('hours').value;
+  paintChips();
   let reached = 0;
+  if (times) for (let i = 0; i < times.length; i++) if (times[i] >= 0 && times[i] <= maxMin) reached++;
+  // The colour now comes from the surface; the dots only mark the stations themselves.
   markers.forEach((m, i) => {
     if (!m) return;
-    const t = times ? times[i] : -1;
-    const inRange = t >= 0 && t <= maxMin;
-    if (inRange) reached++;
+    const within = times ? times[i] >= 0 && times[i] <= maxMin : true;
     m.setStyle(i === origin
-      ? { radius: 8, color: '#000', weight: 2, fillColor: '#fff', fillOpacity: 1 }
+      ? { radius: 7, color: '#111', weight: 2, fillColor: '#fff', fillOpacity: 1 }
       : i === dest
-        ? { radius: 8, color: '#000', weight: 2, fillColor: '#000', fillOpacity: 1 }
-        : inRange
-          ? { radius: 4, color: bandColor(t), weight: 0, fillColor: bandColor(t), fillOpacity: 0.85 }
-          : { radius: 2, color: '#999', weight: 0, fillColor: '#999', fillOpacity: times ? 0.25 : 0.6 });
+        ? { radius: 7, color: '#111', weight: 2, fillColor: '#111', fillOpacity: 1 }
+        : within
+          ? { radius: 1.7, color: '#3c2c22', weight: 0, fillColor: '#3c2c22', fillOpacity: 0.5 }
+          : { radius: 1.2, color: '#8a8a90', weight: 0, fillColor: '#8a8a90', fillOpacity: 0.22 });
   });
   for (const i of [dest, origin]) if (i !== null) markers[i]?.bringToFront();
-  $('stat').textContent = times ? `${reached.toLocaleString()} stations reachable from ${stations[origin][1]}.` : '';
+  surface.update(stations, times, maxMin);
+  $('stat').textContent = times
+    ? t(reached ? 'map.stat' : 'map.stat.none', {
+        count: reached.toLocaleString(locale()), hours: $('hours').value, station: stations[origin][1],
+      })
+    : '';
+}
+
+// The results card hides itself when there is nothing to say.
+function syncResults() {
+  const empty = !$('journey').innerHTML && !$('direct').innerHTML && !$('message').textContent;
+  $('results').classList.toggle('empty', empty);
 }
 
 // #FROM, #FROM/TO, or #FROM/TO/YYYY-MM-DD when the travel date isn't today.
@@ -273,15 +367,15 @@ function updateHash() {
   history.replaceState(null, '', `#${parts.join('/')}`);
 }
 
-// The panels float over the map, so keep the interesting part of it in the space that is left.
+// The cards float over the map, so keep the interesting part of it in the space that is left.
 function panelPadding() {
-  const W = window.innerWidth;
-  const panel = document.querySelector('.panel').getBoundingClientRect();
+  const W = window.innerWidth, bar = document.querySelector('.bar').getBoundingClientRect().height;
+  const results = $('results').classList.contains('empty') ? null : $('results').getBoundingClientRect();
   const chat = $('chat').hidden ? null : $('chat').getBoundingClientRect();
-  const left = panel.right + 20, right = chat ? W - chat.left + 20 : 20;
-  if (W - left - right >= 200) return { topLeft: [left, 20], bottomRight: [right, 20] };
-  if (panel.right < W * 0.75) return { topLeft: [left, 20], bottomRight: [20, 20] };
-  return { topLeft: [20, Math.min(panel.bottom + 10, window.innerHeight / 2)], bottomRight: [20, 20] };
+  const left = results ? results.right - 0 + 20 : 20;
+  const right = chat ? W - chat.left + 20 : 20;
+  if (W - left - right >= 220) return { topLeft: [left, 20], bottomRight: [right, 60] };
+  return { topLeft: [20, results ? Math.min(results.bottom - bar + 10, window.innerHeight / 2) : 20], bottomRight: [20, 60] };
 }
 
 // Some people ask the browser not to animate; for them the map just jumps to the new view.
@@ -296,19 +390,16 @@ function flyToBounds(points) {
   else map.flyToBounds(points, { ...options, duration: 1.1, easeLinearity: 0.22 });
 }
 
-// Frame everything reachable within the slider, so the coloured area fills the free space
-// instead of sitting in a corner at a fixed zoom.
+// Frame everything reachable within the slider, so the coloured area fills the free space.
 function fitToReachable() {
   if (!times) return;
   const maxMin = +$('hours').value * 60;
   const points = [];
   stations.forEach((s, i) => {
-    const t = times[i];
     if (s[2] === null || s[3] === null) return;
-    if (i === origin || (t >= 0 && t <= maxMin)) points.push([s[3], s[2]]);
+    if (i === origin || (times[i] >= 0 && times[i] <= maxMin)) points.push([s[3], s[2]]);
   });
-  if (!points.length) return;
-  flyToBounds(points);
+  if (points.length) flyToBounds(points);
 }
 
 // The slider fires continuously while it is dragged: recolour at once, but only travel to the
@@ -323,19 +414,20 @@ async function chooseOrigin(idx) {
   if (idx === dest) {
     // The two stations must differ: picking the destination as the start clears the destination.
     setDestination(null);
-    $('message').textContent = 'Destination cleared: it was the same as the new starting station.';
+    $('message').textContent = t('map.message.destCleared');
   } else {
     $('message').textContent = '';
   }
   origin = idx;
   $('from').value = label(idx);
   updateHash();
+  syncResults();
   clearTimeout(reframeTimer); // the new travel times decide the next view
-  $('stat').textContent = 'Calculating…';
+  $('stat').textContent = t('map.calculating');
   const s = stations[idx];
   const res = await fetch(`/api/times?from=${encodeURIComponent(s[0])}`);
   if (origin !== idx) return;
-  if (!res.ok) { $('stat').textContent = 'Could not load travel times.'; return; }
+  if (!res.ok) { $('stat').textContent = t('map.times.failed'); return; }
   times = (await res.json()).times;
   render();
   if (dest !== null) loadJourney(); else fitToReachable();
@@ -343,7 +435,8 @@ async function chooseOrigin(idx) {
 
 function setDestination(idx) {
   if (idx !== null && idx === origin) {
-    $('message').textContent = 'The destination can’t be the same as the starting station.';
+    $('message').textContent = t('map.message.sameStation');
+    syncResults();
     return;
   }
   $('message').textContent = '';
@@ -361,9 +454,11 @@ async function loadJourney() {
   routeLayer.clearLayers();
   $('journey').innerHTML = '';
   $('direct').innerHTML = '';
+  syncResults();
   if (dest === null || origin === null) return;
-  if (!$('date').value) { $('journey').textContent = 'Pick a travel date to see the journey.'; return; }
-  $('journey').textContent = 'Finding the fastest journey…';
+  if (!$('date').value) return;
+  $('journey').textContent = t('journey.searching');
+  syncResults();
   const query = `from=${encodeURIComponent(stations[origin][0])}` +
     `&to=${encodeURIComponent(stations[dest][0])}&date=${encodeURIComponent($('date').value)}`;
   const [res, directRes] = await Promise.all([fetch(`/api/journey?${query}`), fetch(`/api/direct?${query}`)]);
@@ -373,7 +468,8 @@ async function loadJourney() {
   if (directRes.ok) showDirect(direct);
   if (!res.ok) {
     $('journey').innerHTML = `<div class="total">${escapeHtml(label(origin))} → ${escapeHtml(label(dest))}</div>` +
-      `<p class="times">${escapeHtml(body.error || 'Could not find a journey.')}</p>`;
+      `<p class="times">${escapeHtml(body.error || t('journey.failed'))}</p>`;
+    syncResults();
     return;
   }
   showJourney(body);
@@ -384,33 +480,39 @@ async function loadJourney() {
 function showDirect(d) {
   const clockTime = (min) => {
     const days = Math.floor(min / 1440), m = min % 1440;
-    const t = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-    return days ? `${t} +${days}` : t;
+    const time = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    return days ? `${time} +${days}` : time;
   };
-  const day = new Date(`${d.date}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
-  const row = (t) => `<li${t.runsOnDate ? '' : ' class="off"'}>` +
-    `<span class="train">${escapeHtml(t.train)} ${escapeHtml(t.name)}</span>` +
-    `<span class="times">${clockTime(t.departs)} → ${clockTime(t.arrives)} · ${fmt(t.minutes)} · ` +
-    `${escapeHtml(t.runs === 'Daily' ? 'daily' : t.runs)}</span>` +
-    bookingActions(t.train, stations[origin][0], stations[dest][0], t.runsOnDate ? d.date : null, t.runs) + '</li>';
+  const day = dayLabel(d.date);
+  const row = (train) => `<li${train.runsOnDate ? '' : ' class="off"'}>` +
+    `<span class="train">${escapeHtml(train.train)} ${escapeHtml(train.name)}</span>` +
+    `<span class="times">${clockTime(train.departs)} → ${clockTime(train.arrives)} · ${fmt(train.minutes)} · ` +
+    `${escapeHtml(train.runs === 'Daily' ? t('direct.daily') : train.runs)}</span>` +
+    bookingActions(train.train, stations[origin][0], stations[dest][0], train.runsOnDate ? d.date : null, train.runs) + '</li>';
   if (!d.trains.length) {
-    $('direct').innerHTML = '<h3>Direct trains</h3><p class="times">No train runs straight between these stations, so you need to change.</p>';
+    $('direct').innerHTML = `<h3>${escapeHtml(t('direct.heading', { date: day, count: 0 }))}</h3>` +
+      `<p class="times">${escapeHtml(t('direct.none'))}</p>`;
+    syncResults();
     return;
   }
-  const on = d.trains.filter((t) => t.runsOnDate), off = d.trains.filter((t) => !t.runsOnDate);
-  let html = `<h3>Direct trains on ${escapeHtml(day)} (${on.length})</h3>`;
-  html += on.length ? `<ol>${on.map(row).join('')}</ol>` : `<p class="times">None runs on ${escapeHtml(day)}.</p>`;
-  if (off.length) html += `<details><summary>${off.length} more on other days</summary><ol>${off.map(row).join('')}</ol></details>`;
+  const on = d.trains.filter((x) => x.runsOnDate), off = d.trains.filter((x) => !x.runsOnDate);
+  let html = `<h3>${escapeHtml(t('direct.heading', { date: day, count: on.length }))}</h3>`;
+  html += on.length ? `<ol>${on.map(row).join('')}</ol>` : `<p class="times">${escapeHtml(t('direct.none'))}</p>`;
+  if (off.length) {
+    html += `<details><summary>${escapeHtml(t('direct.more', { count: off.length }))}</summary>` +
+      `<ol>${off.map(row).join('')}</ol></details>`;
+  }
   $('direct').innerHTML = html;
+  syncResults();
 }
 
 function showJourney(j) {
   const changes = j.legs.length - 1;
-  let html = `<div class="total">${fmt(j.minutes)} · ${changes === 0 ? 'direct' : `${changes} change${changes > 1 ? 's' : ''}`}</div>`;
-  if (!j.leavesOnDate) {
-    const day = new Date(`${j.date}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
-    html += `<p class="notice">No journey leaves on ${escapeHtml(day)}. This is the next one.</p>`;
-  }
+  const total = changes === 0
+    ? t('journey.direct', { time: fmt(j.minutes) })
+    : t(`journey.changes_${changes === 1 ? 'one' : 'other'}`, { time: fmt(j.minutes), count: changes });
+  let html = `<div class="total">${escapeHtml(total)}</div>`;
+  if (!j.leavesOnDate) html += `<p class="notice">${escapeHtml(t('journey.nextDay', { date: dayLabel(j.date) }))}</p>`;
   html += '<ol>';
   const bounds = [];
   j.legs.forEach((leg, n) => {
@@ -418,36 +520,40 @@ function showJourney(j) {
     const first = leg.stops[0], last = leg.stops[leg.stops.length - 1];
     if (n > 0) {
       const wait = leg.departs - j.legs[n - 1].arrives;
-      html += `<li class="change">Change at ${escapeHtml(first.name)} · wait ${fmt(wait)}</li>`;
+      html += `<li class="change">${escapeHtml(t('journey.change', { station: first.name, time: fmt(wait) }))}</li>`;
     }
+    const runs = leg.runs === 'Daily'
+      ? t('journey.runsDaily', { code: first.code })
+      : t('journey.runsOn', { days: leg.runs, code: first.code });
     html += `<li class="leg" style="border-color:${color}">` +
       `<div class="train">${escapeHtml(leg.train)} ${escapeHtml(leg.name)}</div>` +
       `<div class="times">${escapeHtml(first.name)} (${escapeHtml(first.code)}) ${when(leg.departs, j.date)}<br>` +
       `→ ${escapeHtml(last.name)} (${escapeHtml(last.code)}) ${when(leg.arrives, j.date)} · ${fmt(leg.arrives - leg.departs)}<br>` +
-      `Runs ${escapeHtml(leg.runs === 'Daily' ? 'daily' : `on ${leg.runs}`)} from ${escapeHtml(first.code)}</div>` +
+      `${escapeHtml(runs)}</div>` +
       bookingActions(leg.train, first.code, last.code, addDays(j.date, Math.floor(leg.departs / 1440))) + '</li>';
     const line = leg.stops.filter((s) => s.lat !== null).map((s) => [s.lat, s.lon]);
     bounds.push(...line);
     L.polyline(line, { color: '#fff', weight: 8, opacity: 0.9, interactive: false }).addTo(routeLayer);
     L.polyline(line, { color, weight: 4, interactive: false }).addTo(routeLayer);
   });
-  html += '</ol><p class="book-note">IRCTC opens on its search page: enter the stations and date from “Copy details”, then pick the train.' +
-    (changes ? ' Each train is a separate booking.' : '') +
-    ' On a phone you can also book in Indian Railways’ RailOne app (reserved and unreserved).</p>';
+  html += `</ol><p class="book-note">${escapeHtml(t('book.note') + (changes ? t('book.noteSeparate') : '') + t('book.noteApp'))}</p>`;
   $('journey').innerHTML = html;
-  // Keep the route clear of the panels: beside them when there's room, otherwise below the left panel's top.
+  syncResults();
   if (bounds.length) flyToBounds(bounds);
 }
 
 function tooltip(i) {
   const s = stations[i];
-  const t = times && times[i];
-  const when = i === origin ? 'start' : i === dest ? 'destination' : t >= 0 ? fmt(t) : times ? 'not reachable within 48h' : 'click to start here';
-  return `<b>${escapeHtml(s[1])}</b> (${escapeHtml(s[0])})<br>${when}`;
+  const time = times && times[i];
+  const state = i === origin ? t('map.tooltip.start')
+    : i === dest ? t('map.tooltip.destination')
+      : time >= 0 ? fmt(time)
+        : times ? t('map.tooltip.unreachable') : t('map.tooltip.pick');
+  return `<b>${escapeHtml(s[1])}</b> (${escapeHtml(s[0])})<br>${escapeHtml(state)}`;
 }
 
 // Station search: a dropdown of matches as you type.
-// Ranking: exact code, then name prefix, then code prefix, then a word in the name, then anywhere in the name.
+// Ranking: exact code, then name prefix, then code prefix, then a word in the name, then anywhere.
 const MAX_OPTIONS = 8;
 
 function findStations(query) {
@@ -470,37 +576,29 @@ function findStations(query) {
 }
 
 function highlight(text, query) {
-  const q = query.trim().toUpperCase();
-  const at = q ? text.toUpperCase().indexOf(q) : -1;
-  if (at < 0) return escapeHtml(text);
-  const end = at + q.length;
-  return escapeHtml(text.slice(0, at)) + '<mark>' + escapeHtml(text.slice(at, end)) + '</mark>' + escapeHtml(text.slice(end));
+  const q = query.trim();
+  const at = text.toUpperCase().indexOf(q.toUpperCase());
+  if (at === -1 || !q) return escapeHtml(text);
+  return escapeHtml(text.slice(0, at)) + '<mark>' + escapeHtml(text.slice(at, at + q.length)) + '</mark>' +
+    escapeHtml(text.slice(at + q.length));
 }
 
-// One search box with its dropdown.
-//   selected(): the station currently chosen in this box (or null)
-//   excluded(): the station chosen in the other box, which can't be picked here
-//   onPick(idx): called with the chosen station
-//   onClear(): if given, emptying the box clears the choice (optional field)
 function setupCombo({ input, list, excluded, excludedLabel, selected, onPick, onClear }) {
+  const idPrefix = input.id;
   let matches = [], active = -1;
-  const idPrefix = `${input.id}-opt`;
-
   const close = () => {
-    list.hidden = true; matches = []; active = -1;
+    list.hidden = true;
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
+    active = -1;
   };
   const setActive = (n) => {
     active = n;
-    list.querySelectorAll('[role=option]').forEach((li, i) => li.setAttribute('aria-selected', String(i === n)));
-    if (n >= 0) {
-      input.setAttribute('aria-activedescendant', `${idPrefix}-${n}`);
-      $(`${idPrefix}-${n}`).scrollIntoView({ block: 'nearest' });
-    }
+    [...list.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === n && li.dataset.n !== undefined)));
+    const li = list.querySelector(`[data-n="${n}"]`);
+    if (li) { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
   };
   const pick = (n) => { const idx = matches[n]; close(); input.blur(); onPick(idx); };
-
   input.addEventListener('input', () => {
     if (!input.value.trim()) {
       close();
@@ -511,20 +609,17 @@ function setupCombo({ input, list, excluded, excludedLabel, selected, onPick, on
     const skip = excluded();
     const hiddenSame = skip !== null && all.includes(skip);
     matches = all.filter((i) => i !== skip).slice(0, MAX_OPTIONS);
-    let html = hiddenSame
-      ? `<li class="hint" aria-disabled="true">${escapeHtml(label(skip))} is the ${excludedLabel}, so it can’t be picked here.</li>`
-      : '';
+    let html = hiddenSame ? `<li class="hint" aria-disabled="true">${escapeHtml(label(skip))} — ${escapeHtml(excludedLabel())}</li>` : '';
     html += matches.map((i, n) =>
       `<li id="${idPrefix}-${n}" role="option" aria-selected="false" data-n="${n}">` +
       `<span>${highlight(stations[i][1], input.value)}</span><span class="code">${highlight(stations[i][0], input.value)}</span></li>`
     ).join('');
-    if (!matches.length && !hiddenSame) html = '<li aria-disabled="true">No matching station</li>';
+    if (!matches.length && !hiddenSame) html = `<li aria-disabled="true">${escapeHtml(t('map.options.noMatch'))}</li>`;
     list.innerHTML = html;
     list.hidden = false;
     input.setAttribute('aria-expanded', String(matches.length > 0));
     setActive(matches.length ? 0 : -1);
   });
-
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { close(); return; }
     if (list.hidden || !matches.length) return;
@@ -532,7 +627,6 @@ function setupCombo({ input, list, excluded, excludedLabel, selected, onPick, on
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((active - 1 + matches.length) % matches.length); }
     else if (e.key === 'Enter') { e.preventDefault(); pick(Math.max(active, 0)); }
   });
-
   // mousedown (not click) so the choice lands before the input loses focus.
   list.addEventListener('mousedown', (e) => {
     e.preventDefault();
@@ -574,39 +668,72 @@ window.railIndia = {
   },
 };
 
+// The bar wraps on small screens, so the map's top offset follows its real height.
+function syncBarHeight() {
+  const bar = document.querySelector('.bar');
+  document.documentElement.style.setProperty('--bar', `${Math.round(bar.getBoundingClientRect().height)}px`);
+  map.invalidateSize({ animate: false });
+}
+
 (async () => {
+  applyTranslations();
+  wireLanguageSwitch();
+  document.title = t('map.title');
+
   const data = await (await fetch('/api/stations')).json();
   stations = data.stations;
-  const v = data.meta && data.meta.feedVersion;
-  if (v) $('feedDate').textContent = `, feed of ${v.slice(0, 10)}`;
+  const version = data.meta && data.meta.feedVersion;
+  const stampFeed = () => {
+    const el = document.getElementById('feedDate');
+    if (el && version) el.textContent = `, ${version.slice(0, 10)}`;
+  };
+  stampFeed();
   byCode = new Map(stations.map((s, i) => [s[0], i]));
   markers = stations.map((s, i) => {
     if (s[2] === null) return null;
-    const m = L.circleMarker([s[3], s[2]], { radius: 2 }).addTo(map);
+    const m = L.circleMarker([s[3], s[2]], { radius: 1.6 }).addTo(map);
     m.bindTooltip(() => tooltip(i));
     m.on('click', () => chooseOrigin(i));
     m.on('contextmenu', () => setDestination(i));
     return m;
   });
   render();
+  syncBarHeight();
+  new ResizeObserver(syncBarHeight).observe(document.querySelector('.bar'));
 
   $('hours').addEventListener('input', () => { render(); reframeSoon(); });
   // A click on the track or an arrow key is a finished choice, so follow it sooner.
   $('hours').addEventListener('change', () => reframeSoon(120));
+  $('chips').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-hours]');
+    if (!b) return;
+    $('hours').value = b.dataset.hours;
+    render();
+    reframeSoon(120);
+  });
+
   setupCombo({
     input: $('from'), list: $('fromOptions'),
-    excluded: () => dest, excludedLabel: 'destination', selected: () => origin,
+    excluded: () => dest, excludedLabel: () => t('map.to'), selected: () => origin,
     onPick: chooseOrigin,
   });
   setupCombo({
     input: $('to'), list: $('toOptions'),
-    excluded: () => origin, excludedLabel: 'starting station', selected: () => dest,
+    excluded: () => origin, excludedLabel: () => t('map.from'), selected: () => dest,
     onPick: setDestination, onClear: () => { if (dest !== null) setDestination(null); },
   });
 
   $('date').value = localToday();
   $('date').min = localToday();
   $('date').addEventListener('change', () => { updateHash(); loadJourney(); });
+
+  // Switching language re-renders everything that was built from strings.
+  onLangChange(() => {
+    document.title = t('map.title');
+    stampFeed();
+    render();
+    if (dest !== null) loadJourney();
+  });
 
   // #FROM, #FROM/TO or #FROM/TO/YYYY-MM-DD
   const [fromCode, toCode, dateParam] = location.hash.slice(1).toUpperCase().split('/');

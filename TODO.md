@@ -36,3 +36,12 @@
   with explore, data-source and contact links (contact addresses are placeholders to replace).
   Checked at 390px and 1280px.
 
+- [x] **Chronotrains-style map.** The map page is now a full-bleed map under a single top bar
+  (from, to, date, language), a row of ≤1 h … ≤36 h chips and a "Maximum travel time" slider.
+  Travel time is painted as a smooth warm surface (`public/isochrone.js`, canvas, YlOrRd ramp,
+  multiply blend) instead of coloured dots; the stations stay as faint dots on top, and a legend
+  card bottom-left carries the scale, the reachable-station count and the data note.
+- [x] **English and Hindi.** `public/i18n.js` holds both dictionaries and the `data-i18n*` helpers;
+  the switcher in the map top bar and the landing page header (and footer) persists the choice in
+  `localStorage`, `?lang=hi` forces it, and the AI assistant is told to answer in Hindi when the
+  page is in Hindi. Counts and dates follow the locale.
