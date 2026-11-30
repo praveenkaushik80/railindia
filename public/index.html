@@ -13,7 +13,7 @@
 <style>
   :root {
     --bg: #fbfaf8; --card: #fff; --fg: #1d1d1f; --muted: #6b6b70; --line: #e3e1dd;
-    --accent: #1d4ed8; --warm: #cb181d; --deep: #800026;
+    --accent: #1d4ed8; --warm: #cb181d; --deep: #800026; --ink: #121314;
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -24,18 +24,32 @@
   }
   a { color: inherit; }
   img { max-width: 100%; display: block; }
+  h1, h2, h3 { letter-spacing: -0.025em; }
 
-  .wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+  .wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
+  /* The header is sticky, so anchored sections stop below it. */
+  [id] { scroll-margin-top: 86px; }
+
+  /* Announcement strip */
+  .notice {
+    background: var(--ink); color: #f3f2ef; font-size: 13.5px;
+    display: flex; justify-content: center; gap: 14px; padding: 9px 16px; flex-wrap: wrap;
+  }
+  .notice a { color: #fff; text-underline-offset: 3px; }
 
   /* Header */
-  .top { display: flex; align-items: center; gap: 14px; padding: 20px 0; }
+  .top {
+    display: flex; align-items: center; gap: 14px; padding: 18px 0;
+    position: sticky; top: 0; z-index: 20; background: rgba(251,250,248,.88);
+    backdrop-filter: blur(10px); border-bottom: 1px solid transparent;
+  }
+  .top.stuck { border-bottom-color: var(--line); }
   .mark { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; font-size: 18px; text-decoration: none; }
   .mark img { width: 30px; height: 30px; }
   .top nav { margin-left: auto; display: flex; align-items: center; gap: 20px; font-size: 14px; }
   .top nav a { color: var(--muted); text-decoration: none; }
   .top nav a:hover { color: var(--fg); }
 
-  /* Language switcher: a small bordered pill that matches the nav links */
   .lang-pick { display: flex; align-items: center; }
   .lang-pick select {
     font: inherit; font-size: 14px; color: var(--muted); background: var(--card);
@@ -43,66 +57,129 @@
   }
   .lang-pick select:hover { border-color: #bcb9b3; color: var(--fg); }
   .lang-pick select:focus-visible { outline: 2px solid rgba(29,78,216,.35); outline-offset: 1px; }
-  .foot-bottom .lang-pick select { font-size: 13px; padding: 4px 10px; }
+  .foot-bottom .lang-pick select { font-size: 13px; padding: 4px 10px; background: transparent; color: #a8a6a1; border-color: #34363a; }
 
   .btn {
-    display: inline-block; padding: 11px 20px; border-radius: 999px; text-decoration: none;
+    display: inline-block; padding: 12px 22px; border-radius: 999px; text-decoration: none;
     font-weight: 600; font-size: 15px; border: 1px solid transparent; white-space: nowrap;
   }
   .btn.primary { background: var(--accent); color: #fff; box-shadow: 0 6px 20px rgba(29,78,216,.22); }
   .btn.primary:hover { background: #1740b5; }
   .btn.ghost { border-color: var(--line); background: var(--card); }
   .btn.ghost:hover { border-color: #bcb9b3; }
+  .btn .arrow { margin-left: 8px; }
 
-  /* Hero */
-  .hero { padding: 36px 0 20px; display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); gap: 44px; align-items: center; }
+  .linkrow { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 20px; font-size: 14.5px; }
+  .linkrow a { color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+  .linkrow a:hover { border-bottom-color: var(--accent); color: var(--accent); }
+  .linkrow a small { color: var(--muted); font-size: 13px; margin-left: 6px; }
+
+  /* Hero: copy, visual, numbered index — the three-part arrangement */
+  .hero {
+    padding: 40px 0 24px;
+    display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.25fr) minmax(0, 0.7fr);
+    gap: 40px; align-items: center;
+  }
   .eyebrow { font-size: 13px; letter-spacing: .09em; text-transform: uppercase; color: var(--warm); font-weight: 700; margin: 0 0 14px; }
-  h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 16px; }
+  h1 { font-size: clamp(34px, 4.4vw, 52px); line-height: 1.03; margin: 0 0 16px; }
   h1 em { font-style: normal; background: linear-gradient(90deg, var(--deep), var(--warm) 45%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .lede { font-size: 18px; color: #3c3c40; margin: 0 0 24px; }
+  .lede { font-size: 17.5px; color: #3c3c40; margin: 0 0 24px; }
   .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  .cta .hint { font-size: 13px; color: var(--muted); }
 
-  .shot { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); box-shadow: 0 18px 50px rgba(20,16,10,.12); }
+  .meta { margin-top: 22px; display: grid; gap: 10px; font-size: 14px; }
+  .meta div { display: flex; gap: 10px; align-items: baseline; }
+  .meta b { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); min-width: 92px; font-weight: 700; }
+  .meta span { color: #3c3c40; }
+
+  .shot { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--card); box-shadow: 0 20px 56px rgba(20,16,10,.13); margin: 0; }
   .shot figcaption { font-size: 13px; color: var(--muted); padding: 9px 14px; border-top: 1px solid var(--line); background: #fff; }
 
+  /* Numbered index beside the hero */
+  .index { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .index li { border-top: 1px solid var(--line); }
+  .index li:last-child { border-bottom: 1px solid var(--line); }
+  .index a { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 13px 0; text-decoration: none; }
+  .index .n { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 2px; }
+  .index .name { font-weight: 650; font-size: 15px; }
+  .index .desc { font-size: 13.5px; color: var(--muted); display: block; margin-top: 2px; }
+  .index a:hover .name { color: var(--accent); }
+
   /* Scale strip */
-  .scale { margin: 28px 0 10px; }
-  .scale .bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; }
+  .scale { margin: 26px 0 0; }
+  .scale .bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; }
   .scale .bar span { flex: 1; }
   .scale .ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
 
-  /* Stats */
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin: 44px 0; }
+  /* Stats band */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin: 40px 0; }
   .stats div { background: var(--card); padding: 18px 20px; }
   .stats b { display: block; font-size: 26px; letter-spacing: -0.02em; }
   .stats span { font-size: 13px; color: var(--muted); }
 
-  /* Features */
-  .feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 44px; align-items: center; padding: 48px 0; border-top: 1px solid var(--line); }
-  .feature:nth-child(even) .copy { order: 2; }
-  .feature h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.02em; margin: 10px 0 12px; }
-  .feature p { color: #3c3c40; margin: 0 0 14px; }
-  .feature ul { margin: 0 0 18px; padding-left: 18px; color: var(--muted); font-size: 15px; }
-  .feature li { margin-bottom: 5px; }
-  .tag { font-size: 12px; letter-spacing: .09em; text-transform: uppercase; font-weight: 700; color: var(--accent); }
-  .feature:nth-child(3) .tag { color: var(--warm); }
-  .feature:nth-child(4) .tag { color: #047857; }
+  /* Stepped walkthrough */
+  .steps { border-top: 1px solid var(--line); padding: 56px 0 20px; }
+  .steps-head { max-width: 760px; margin-bottom: 36px; }
+  .steps-head h2 { font-size: clamp(26px, 3.4vw, 38px); margin: 10px 0 12px; }
+  .steps-head p { color: var(--muted); margin: 0; font-size: 16.5px; }
+  .steps-grid { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); gap: 48px; align-items: start; }
+  .rail { position: sticky; top: 92px; }
+  .rail ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .rail li { border-left: 2px solid var(--line); padding: 10px 0 10px 14px; color: var(--muted); font-size: 14px; }
+  .rail li.on { border-left-color: var(--warm); color: var(--fg); }
+  .rail li b { display: block; font-size: 11.5px; letter-spacing: .09em; color: var(--muted); font-weight: 700; }
+  .rail .foot { margin-top: 18px; font-size: 13px; color: var(--muted); }
+
+  .step { padding: 0 0 56px; }
+  .step + .step { border-top: 1px solid var(--line); padding-top: 44px; }
+  .step .num { font-size: 12px; letter-spacing: .09em; font-weight: 700; color: var(--warm); text-transform: uppercase; }
+  .step h3 { font-size: clamp(22px, 2.6vw, 30px); margin: 10px 0 12px; }
+  .step p { color: #3c3c40; margin: 0 0 16px; }
+  .step ul { margin: 0 0 18px; padding-left: 18px; color: var(--muted); font-size: 15px; }
+  .step li { margin-bottom: 5px; }
+  .figures { display: flex; flex-wrap: wrap; gap: 28px; margin: 0 0 20px; }
+  .figures div b { display: block; font-size: 24px; letter-spacing: -0.02em; }
+  .figures div span { font-size: 13px; color: var(--muted); }
+  .step .shot { margin-top: 22px; }
 
   /* Ask examples */
   .asks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
   .asks a { font-size: 13px; text-decoration: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 13px; color: #3c3c40; }
   .asks a:hover { border-color: var(--accent); color: var(--accent); }
 
-  /* Data / footer */
+  /* Use cards */
+  .uses { border-top: 1px solid var(--line); padding: 52px 0; }
+  .uses h2 { font-size: clamp(24px, 3.2vw, 34px); margin: 0 0 10px; max-width: 22ch; }
+  .uses .intro { color: var(--muted); margin: 0 0 28px; max-width: 62ch; }
+  .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px; display: flex; flex-direction: column; gap: 8px; text-decoration: none;
+  }
+  .card:hover { border-color: #bcb9b3; }
+  .card .tag { font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase; font-weight: 700; color: var(--accent); }
+  .card .fig { font-size: 26px; letter-spacing: -0.02em; font-weight: 650; }
+  .card .cap { font-size: 13px; color: var(--muted); }
+  .card h3 { font-size: 16px; margin: 8px 0 0; font-weight: 650; }
+  .card .foot { font-size: 12.5px; color: var(--muted); margin-top: auto; padding-top: 10px; }
+
+  /* Ways in */
+  .ways { border-top: 1px solid var(--line); padding: 52px 0; }
+  .ways h2 { font-size: clamp(24px, 3.2vw, 34px); margin: 0 0 26px; }
+  .ways .cards { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .ways .card h3 { margin: 0; font-size: 17px; }
+  .ways .card p { font-size: 14px; color: var(--muted); margin: 0; }
+  .ways .card .go { font-size: 14px; font-weight: 600; color: var(--accent); margin-top: auto; padding-top: 12px; }
+
+  /* Data notes */
   .notes { border-top: 1px solid var(--line); padding: 44px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px; }
   .notes h3 { font-size: 15px; margin: 0 0 8px; }
   .notes p { margin: 0; font-size: 14px; color: var(--muted); }
 
   /* FAQ */
-  .faq { border-top: 1px solid var(--line); padding: 48px 0; display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 40px; align-items: start; }
-  .faq h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.02em; margin: 10px 0 10px; }
+  .faq { border-top: 1px solid var(--line); padding: 48px 0; display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 40px; align-items: start; }
+  .faq h2 { font-size: clamp(24px, 3.2vw, 34px); margin: 10px 0 10px; }
   .faq .intro { color: var(--muted); font-size: 15px; margin: 0; }
+  .faq .tag { font-size: 12px; letter-spacing: .09em; text-transform: uppercase; font-weight: 700; color: var(--accent); }
   .faq .list { border-top: 1px solid var(--line); }
   .faq details { border-bottom: 1px solid var(--line); }
   .faq summary {
@@ -118,34 +195,44 @@
   .faq details[open] summary::after { content: "−"; color: var(--accent); }
   .faq summary:hover { color: var(--accent); }
   .faq .answer { padding: 0 8px 18px 0; margin: 0; color: #3c3c40; font-size: 15px; }
-  .faq .answer + .answer { padding-top: 0; }
   .faq .answer a { color: var(--accent); }
   .faq details:last-child { border-bottom: none; }
 
-  .closing { text-align: center; padding: 56px 0 24px; border-top: 1px solid var(--line); }
-  .closing h2 { font-size: clamp(26px, 4vw, 38px); letter-spacing: -0.02em; margin: 0 0 10px; }
-  .closing p { color: var(--muted); margin: 0 0 22px; }
+  .closing { text-align: center; padding: 64px 0 72px; border-top: 1px solid var(--line); }
+  .closing h2 { font-size: clamp(28px, 4.2vw, 42px); margin: 0 0 10px; }
+  .closing p { color: var(--muted); margin: 0 0 24px; }
+  .closing .cta { justify-content: center; }
 
-  /* Footer */
-  footer { border-top: 1px solid var(--line); padding: 40px 0 48px; margin-top: 32px; }
-  .foot-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 32px; }
-  .foot-brand .mark { font-size: 17px; }
-  .foot-brand p { font-size: 14px; color: var(--muted); margin: 12px 0 0; max-width: 34ch; }
-  .foot-col h3 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg); margin: 4px 0 12px; }
+  /* Dark footer */
+  footer { background: var(--ink); color: #e9e8e4; padding: 56px 0 40px; }
+  footer a { color: #c9c7c2; text-decoration: none; }
+  footer a:hover { color: #fff; }
+  .foot-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 36px; }
+  .foot-statement { font-size: clamp(24px, 3vw, 32px); line-height: 1.1; margin: 20px 0 12px; color: #fff; }
+  .foot-brand .mark { color: #fff; }
+  .foot-brand p { font-size: 14px; color: #a8a6a1; margin: 0; max-width: 36ch; }
+  .foot-col h3 { font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: #fff; margin: 4px 0 14px; }
   .foot-col ul { list-style: none; margin: 0; padding: 0; }
-  .foot-col li { margin-bottom: 9px; }
-  .foot-col a { font-size: 14px; color: var(--muted); text-decoration: none; }
-  .foot-col a:hover { color: var(--accent); }
+  .foot-col li { margin-bottom: 10px; }
+  .foot-col a { font-size: 14px; }
   .foot-bottom {
     display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
-    border-top: 1px solid var(--line); margin-top: 32px; padding-top: 18px;
-    font-size: 13px; color: var(--muted);
+    border-top: 1px solid #2a2c2f; margin-top: 40px; padding-top: 18px;
+    font-size: 13px; color: #a8a6a1;
   }
-  .foot-bottom a { color: var(--muted); }
+  .foot-bottom a { color: #a8a6a1; }
 
+  @media (max-width: 1040px) {
+    .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+    .hero .index-col { grid-column: 1 / -1; }
+    .index { grid-template-columns: repeat(2, minmax(0, 1fr)); display: grid; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   @media (max-width: 860px) {
-    .hero, .feature { grid-template-columns: 1fr; gap: 26px; padding-block: 32px; }
-    .feature:nth-child(even) .copy { order: 0; }
+    .hero { grid-template-columns: 1fr; gap: 26px; padding-block: 28px; }
+    .steps-grid { grid-template-columns: 1fr; gap: 24px; }
+    .rail { position: static; }
+    .rail ol { grid-template-columns: repeat(2, minmax(0, 1fr)); display: grid; }
     .stats { grid-template-columns: repeat(2, 1fr); }
     .top nav a:not(.btn) { display: none; }
     .top nav .lang-pick { display: flex; }
@@ -153,26 +240,25 @@
     .foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
     .foot-brand { grid-column: 1 / -1; }
   }
-
   @media (max-width: 560px) {
-    .wrap { width: min(1120px, 100% - 28px); }
-    .top { padding: 14px 0; gap: 10px; }
+    .wrap { width: min(1180px, 100% - 28px); }
+    .top { padding: 12px 0; gap: 10px; }
     .mark { font-size: 17px; }
     .top nav { gap: 10px; }
-    .btn { padding: 10px 16px; font-size: 14px; }
+    .btn { padding: 11px 18px; font-size: 14px; }
     .lang-pick select { font-size: 13px; padding: 5px 10px; }
-    .hero { padding-top: 20px; gap: 22px; }
     .lede { font-size: 16.5px; }
     .cta .btn { flex: 1 1 100%; text-align: center; }
-    .cta .hint { flex: 1 1 100%; }
-    .stats { grid-template-columns: 1fr 1fr; margin: 32px 0; }
+    .index { grid-template-columns: 1fr; }
+    .rail ol { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: 1fr 1fr; margin: 30px 0; }
     .stats div { padding: 14px 16px; }
     .stats b { font-size: 22px; }
-    .feature { padding-block: 30px; }
-    .feature .copy > .btn { display: block; text-align: center; }
-    .asks a { font-size: 12.5px; }
+    .cards { grid-template-columns: 1fr; }
+    .step { padding-bottom: 36px; }
+    .step + .step { padding-top: 32px; }
     .notes { padding: 32px 0; gap: 22px; }
-    .closing { padding: 40px 0 20px; }
+    .closing { padding: 44px 0 48px; }
     .closing .btn { display: block; }
     .foot-grid { grid-template-columns: 1fr; gap: 22px; }
     .faq summary { font-size: 15.5px; padding-right: 32px; }
@@ -186,10 +272,16 @@
 </head>
 <body>
 
+<div class="notice">
+  <span data-i18n="home.notice.text">New: travel time is now painted as one smooth surface, in English and Hindi.</span>
+  <a href="/map" data-i18n="home.notice.cta">See the new map →</a>
+</div>
+
 <div class="wrap">
-  <header class="top">
+  <header class="top" id="top">
     <a class="mark" href="/"><img src="/favicon.png" alt=""> RailIndia</a>
     <nav>
+      <a href="#steps" data-i18n="home.nav.how">How it works</a>
       <a href="#map" data-i18n="home.nav.map">The map</a>
       <a href="#planner" data-i18n="home.nav.planner">Journeys</a>
       <a href="#assistant" data-i18n="home.nav.assistant">Assistant</a>
@@ -214,9 +306,22 @@
         the fastest real journey, change by change.
       </p>
       <div class="cta">
-        <a class="btn primary" href="/map#NDLS" data-i18n="home.hero.cta1">Explore from New Delhi</a>
-        <a class="btn ghost" href="/map#HWH/PURI" data-i18n="home.hero.cta2">Howrah → Puri</a>
-        <span class="hint" data-i18n="home.hero.hint">No sign-up. Nothing to install.</span>
+        <a class="btn primary" href="#steps" data-i18n-html="home.hero.cta">See one journey, step by step <span class="arrow">↓</span></a>
+      </div>
+      <div class="meta">
+        <div>
+          <b data-i18n="home.hero.live.label">Live today</b>
+          <span id="liveLine">8,541 stations and 9,795 trains in the feed</span>
+        </div>
+        <div>
+          <b data-i18n="home.hero.example.label">Example run</b>
+          <span data-i18n="home.hero.example.value">New Delhi → Varanasi, from a blank map to a booked-in train</span>
+        </div>
+      </div>
+      <div class="linkrow">
+        <a href="/map#NDLS" data-i18n-html="home.hero.link1">Explore from New Delhi <small>the map</small></a>
+        <a href="/map#HWH/PURI" data-i18n-html="home.hero.link2">Howrah → Puri <small>a journey</small></a>
+        <a href="/map?chat=1" data-i18n-html="home.hero.link3">Ask a question <small>the assistant</small></a>
       </div>
       <div class="scale">
         <div class="bar">
@@ -226,13 +331,50 @@
           <span style="background:#feb24c"></span><span style="background:#fed976"></span>
           <span style="background:#ffeda0"></span><span style="background:#ffffcc"></span>
         </div>
-        <div class="ticks"><span>1h</span><span>2h</span><span>4h</span><span>8h</span><span>18h</span><span>36h</span></div>
+        <div class="ticks" id="heroTicks"><span>1h</span><span>2h</span><span>4h</span><span>8h</span><span>18h</span><span>36h</span></div>
       </div>
     </div>
-    <figure class="shot" style="margin:0">
+
+    <figure class="shot">
       <img id="heroShot" src="/shots/map.png" alt="The RailIndia map: the area around Howrah washed in deep red fading to pale yellow by travel time, with the controls in a bar across the top." width="1280" height="800">
       <figcaption data-i18n="home.hero.caption">Everywhere within 12 hours of Howrah Jn — 2,361 stations.</figcaption>
     </figure>
+
+    <div class="index-col">
+      <ul class="index">
+        <li>
+          <a href="#map">
+            <span class="n">01</span>
+            <span><span class="name" data-i18n="home.index.1.name">The map</span>
+            <span class="desc" data-i18n="home.index.1.desc">Travel time painted across the whole country.</span></span>
+          </a>
+        </li>
+        <li>
+          <a href="#hours">
+            <span class="n">02</span>
+            <span><span class="name" data-i18n="home.index.2.name">The time you have</span>
+            <span class="desc" data-i18n="home.index.2.desc">Chips and a slider from one hour to thirty-six.</span></span>
+          </a>
+        </li>
+        <li>
+          <a href="#planner">
+            <span class="n">03</span>
+            <span><span class="name" data-i18n="home.index.3.name">The journey</span>
+            <span class="desc" data-i18n="home.index.3.desc">Real trains on your date, change by change.</span></span>
+          </a>
+        </li>
+        <li>
+          <a href="#assistant">
+            <span class="n">04</span>
+            <span><span class="name" data-i18n="home.index.4.name">The assistant</span>
+            <span class="desc" data-i18n="home.index.4.desc">Plain questions, answered from the timetable.</span></span>
+          </a>
+        </li>
+      </ul>
+      <p class="desc" style="font-size:13px;color:var(--muted);margin-top:14px" data-i18n="home.index.caption">
+        Four steps, one timetable. No account, nothing to install.
+      </p>
+    </div>
   </section>
 
   <section class="stats" aria-label="What is in the timetable" data-i18n-aria-label="home.stats.label">
@@ -242,71 +384,194 @@
     <div><b data-i18n="home.stats.change.value">30 min</b><span data-i18n="home.stats.change">allowed for every change</span></div>
   </section>
 
-  <section class="feature" id="map">
-    <div class="copy">
-      <span class="tag" data-i18n="home.map.tag">The map</span>
-      <h2 data-i18n="home.map.h2">A travel-time atlas of the network</h2>
-      <p data-i18n="home.map.p">
-        The whole country is washed in travel time. Choose a starting point and the map repaints around it — deep red for the first hour or two, orange through the afternoon, pale yellow at the far end of a 36-hour ride. The chips and the slider trim it to the time you actually have.
+  <section class="steps" id="steps">
+    <div class="steps-head">
+      <p class="eyebrow" data-i18n="home.steps.eyebrow">One trip, four steps</p>
+      <h2 data-i18n="home.steps.h2">Now follow it.</h2>
+      <p data-i18n="home.steps.p">
+        A station, a time limit, a date and a question — the same four moves behind every trip
+        planned on RailIndia, with the real screens at each step.
       </p>
-      <ul>
-        <li data-i18n="home.map.li1">Left-click a dot to start there, right-click to make it the destination.</li>
-        <li data-i18n="home.map.li2">Search by station name or code, with the usual codes first: NDLS, HWH, MAS, MMCT.</li>
-        <li data-i18n="home.map.li3">Share what you are looking at — the address carries the stations and the date.</li>
-      </ul>
-      <a class="btn ghost" href="/map#MAS" data-i18n="home.map.cta">Start from Chennai Central</a>
     </div>
-    <figure class="shot" style="margin:0">
-      <img id="mapShot" src="/shots/map.png" alt="Stations coloured by travel time radiating from Howrah Junction across eastern India." width="1280" height="800" loading="lazy">
-    </figure>
-  </section>
 
-  <section class="feature" id="planner">
-    <div class="copy">
-      <span class="tag" data-i18n="home.planner.tag">Journey planner</span>
-      <h2 data-i18n="home.planner.h2">The fastest way there, on the day you travel</h2>
-      <p data-i18n="home.planner.p">
-        Add a destination and a date and RailIndia follows the clock and the calendar: only trains
-        that actually run that day, waiting for each connection, and at least half an hour to change
-        platforms. You get the total time, every leg, and the route drawn across the map.
-      </p>
-      <ul>
-        <li data-i18n="home.planner.li1">Each leg lists train number, name, times and the days it runs.</li>
-        <li data-i18n="home.planner.li2">Below it, every direct train for that pair — today's first, the rest folded away.</li>
-        <li data-i18n="home.planner.li3">A booking link to IRCTC with the details ready to copy, and a note when the train is an unreserved local.</li>
-      </ul>
-      <a class="btn ghost" href="/map#NDLS/MMCT" data-i18n="home.planner.cta">See New Delhi → Mumbai Central</a>
-    </div>
-    <figure class="shot" style="margin:0">
-      <img id="journeyShot" src="/shots/journey.png" alt="A planned journey from New Delhi to Mumbai Central: 15h 40m direct on the 12952 Tejas Rajdhani, drawn as a blue line down the map." width="1280" height="800" loading="lazy">
-      <figcaption data-i18n="home.planner.caption">New Delhi → Mumbai Central: 15h 40m, direct, with the route traced stop by stop.</figcaption>
-    </figure>
-  </section>
+    <div class="steps-grid">
+      <aside class="rail" aria-hidden="true">
+        <ol>
+          <li data-rail="map"><b>01</b><span data-i18n="home.index.1.name">The map</span></li>
+          <li data-rail="hours"><b>02</b><span data-i18n="home.index.2.name">The time you have</span></li>
+          <li data-rail="planner"><b>03</b><span data-i18n="home.index.3.name">The journey</span></li>
+          <li data-rail="assistant"><b>04</b><span data-i18n="home.index.4.name">The assistant</span></li>
+        </ol>
+        <p class="foot" data-i18n="home.steps.railFoot">Every figure comes from the same feed.</p>
+      </aside>
 
-  <section class="feature" id="assistant">
-    <div class="copy">
-      <span class="tag" data-i18n="home.assistant.tag">Ask RailIndia</span>
-      <h2 data-i18n="home.assistant.h2">An assistant that reads the timetable, not the internet</h2>
-      <p data-i18n="home.assistant.p">
-        Ask in plain English. The assistant looks things up in the same timetable the map uses —
-        resolving station names, listing direct trains, planning journeys — and shows each lookup as
-        it happens. Answers about a route also move the map underneath.
-      </p>
-      <div class="asks">
-        <a href="/map?ask=Fastest%20way%20from%20Delhi%20to%20Goa%3F" data-i18n="home.assistant.ask1">Fastest way from Delhi to Goa?</a>
-        <a href="/map?ask=Which%20trains%20run%20direct%20from%20Howrah%20to%20Puri%3F" data-i18n="home.assistant.ask2">Direct trains Howrah → Puri?</a>
-        <a href="/map?ask=Where%20can%20I%20get%20from%20Bengaluru%20within%206%20hours%3F" data-i18n="home.assistant.ask3">Where can I reach from Bengaluru in 6h?</a>
+      <div>
+        <article class="step" id="map">
+          <span class="num">01 · <span data-i18n="home.map.tag">The map</span></span>
+          <h3 data-i18n="home.map.h2">A travel-time atlas of the network</h3>
+          <p data-i18n="home.map.p">
+            The whole country is washed in travel time. Choose a starting point and the map repaints around it — deep red for the first hour or two, orange through the afternoon, pale yellow at the far end of a 36-hour ride. The chips and the slider trim it to the time you actually have.
+          </p>
+          <div class="figures">
+            <div><b data-i18n="home.map.fig1.value">8,541</b><span data-i18n="home.map.fig1.label">stations drawn at once</span></div>
+            <div><b data-i18n="home.map.fig2.value">1 second</b><span data-i18n="home.map.fig2.label">to recolour the country</span></div>
+          </div>
+          <ul>
+            <li data-i18n="home.map.li1">Left-click a dot to start there, right-click to make it the destination.</li>
+            <li data-i18n="home.map.li2">Search by station name or code, with the usual codes first: NDLS, HWH, MAS, MMCT.</li>
+            <li data-i18n="home.map.li3">Share what you are looking at — the address carries the stations and the date.</li>
+          </ul>
+          <a class="btn ghost" href="/map#MAS" data-i18n="home.map.cta">Start from Chennai Central</a>
+          <figure class="shot">
+            <img id="mapShot" src="/shots/map.png" alt="Stations coloured by travel time radiating from Howrah Junction across eastern India." width="1280" height="800" loading="lazy">
+            <figcaption data-i18n="home.map.caption">Twelve hours out of Howrah Jn, painted in one surface.</figcaption>
+          </figure>
+        </article>
+
+        <article class="step" id="hours">
+          <span class="num">02 · <span data-i18n="home.hours.tag">The time you have</span></span>
+          <h3 data-i18n="home.hours.h2">Cut the country down to one afternoon</h3>
+          <p data-i18n="home.hours.p">
+            A row of chips from ≤ 1 h to ≤ 36 h sits above the map, with a slider for anything in
+            between. Each change repaints the surface and flies the map to what is left, so a six-hour
+            limit shows exactly the weekend you can actually reach.
+          </p>
+          <div class="figures">
+            <div><b data-i18n="home.hours.fig1.value">471</b><span data-i18n="home.hours.fig1.label">stations within 6 h of Chennai</span></div>
+            <div><b data-i18n="home.hours.fig2.value">10</b><span data-i18n="home.hours.fig2.label">ready-made time limits</span></div>
+          </div>
+          <ul>
+            <li data-i18n="home.hours.li1">The map pans and zooms smoothly instead of jumping to the new area.</li>
+            <li data-i18n="home.hours.li2">The legend keeps count of everything still reachable.</li>
+          </ul>
+          <a class="btn ghost" href="/map#MAS" data-i18n="home.hours.cta">Try six hours from Chennai</a>
+          <figure class="shot">
+            <img id="hoursShot" src="/shots/hours.png" alt="The map limited to six hours from Chennai Central, a red bloom across Tamil Nadu and Andhra Pradesh." width="893" height="768" loading="lazy">
+            <figcaption data-i18n="home.hours.caption">Six hours from Chennai Central — 471 stations.</figcaption>
+          </figure>
+        </article>
+
+        <article class="step" id="planner">
+          <span class="num">03 · <span data-i18n="home.planner.tag">Journey planner</span></span>
+          <h3 data-i18n="home.planner.h2">The fastest way there, on the day you travel</h3>
+          <p data-i18n="home.planner.p">
+            Add a destination and a date and RailIndia follows the clock and the calendar: only trains
+            that actually run that day, waiting for each connection, and at least half an hour to change
+            platforms. You get the total time, every leg, and the route drawn across the map.
+          </p>
+          <div class="figures">
+            <div><b data-i18n="home.planner.fig1.value">15h 40m</b><span data-i18n="home.planner.fig1.label">New Delhi → Mumbai Central, direct</span></div>
+            <div><b data-i18n="home.planner.fig2.value">30 min</b><span data-i18n="home.planner.fig2.label">kept free for every change</span></div>
+          </div>
+          <ul>
+            <li data-i18n="home.planner.li1">Each leg lists train number, name, times and the days it runs.</li>
+            <li data-i18n="home.planner.li2">Below it, every direct train for that pair — today's first, the rest folded away.</li>
+            <li data-i18n="home.planner.li3">A booking link to IRCTC with the details ready to copy, and a note when the train is an unreserved local.</li>
+          </ul>
+          <a class="btn ghost" href="/map#NDLS/MMCT" data-i18n="home.planner.cta">See New Delhi → Mumbai Central</a>
+          <figure class="shot">
+            <img id="journeyShot" src="/shots/journey.png" alt="A planned journey from New Delhi to Mumbai Central: 15h 40m direct on the 12952 Tejas Rajdhani, drawn as a blue line down the map." width="1280" height="800" loading="lazy">
+            <figcaption data-i18n="home.planner.caption">New Delhi → Mumbai Central: 15h 40m, direct, with the route traced stop by stop.</figcaption>
+          </figure>
+        </article>
+
+        <article class="step" id="assistant">
+          <span class="num">04 · <span data-i18n="home.assistant.tag">Ask RailIndia</span></span>
+          <h3 data-i18n="home.assistant.h2">An assistant that reads the timetable, not the internet</h3>
+          <p data-i18n="home.assistant.p">
+            Ask in plain English. The assistant looks things up in the same timetable the map uses —
+            resolving station names, listing direct trains, planning journeys — and shows each lookup as
+            it happens. Answers about a route also move the map underneath.
+          </p>
+          <div class="figures">
+            <div><b data-i18n="home.assistant.fig1.value">4</b><span data-i18n="home.assistant.fig1.label">lookups behind every answer</span></div>
+            <div><b data-i18n="home.assistant.fig2.value">0</b><span data-i18n="home.assistant.fig2.label">API keys or accounts needed</span></div>
+          </div>
+          <div class="asks">
+            <a href="/map?ask=Fastest%20way%20from%20Delhi%20to%20Goa%3F" data-i18n="home.assistant.ask1">Fastest way from Delhi to Goa?</a>
+            <a href="/map?ask=Which%20trains%20run%20direct%20from%20Howrah%20to%20Puri%3F" data-i18n="home.assistant.ask2">Direct trains Howrah → Puri?</a>
+            <a href="/map?ask=Where%20can%20I%20get%20from%20Bengaluru%20within%206%20hours%3F" data-i18n="home.assistant.ask3">Where can I reach from Bengaluru in 6h?</a>
+          </div>
+          <ul>
+            <li data-i18n="home.assistant.li1">No API key and no account: the assistant runs on the site's own AI.</li>
+            <li data-i18n="home.assistant.li2">It never invents a train — if the feed doesn't have it, it says so.</li>
+          </ul>
+          <a class="btn primary" href="/map?chat=1" data-i18n="home.assistant.cta">Ask a question</a>
+          <figure class="shot">
+            <img id="assistantShot" src="/shots/assistant.png" alt="The Ask RailIndia panel answering which trains run direct from Howrah to Puri, listing four trains with times and running days." width="893" height="768" loading="lazy">
+            <figcaption data-i18n="home.assistant.caption">Every answer is built from tool lookups you can watch tick by.</figcaption>
+          </figure>
+        </article>
       </div>
-      <ul>
-        <li data-i18n="home.assistant.li1">No API key and no account: the assistant runs on the site's own AI.</li>
-        <li data-i18n="home.assistant.li2">It never invents a train — if the feed doesn't have it, it says so.</li>
-      </ul>
-      <a class="btn primary" href="/map?chat=1" data-i18n="home.assistant.cta">Ask a question</a>
     </div>
-    <figure class="shot" style="margin:0">
-      <img id="assistantShot" src="/shots/assistant.png" alt="The Ask RailIndia panel answering which trains run direct from Howrah to Puri, listing four trains with times and running days." width="1280" height="800" loading="lazy">
-      <figcaption data-i18n="home.assistant.caption">Every answer is built from tool lookups you can watch tick by.</figcaption>
-    </figure>
+  </section>
+
+  <section class="uses">
+    <h2 data-i18n="home.uses.h2">What people do with a map like this.</h2>
+    <p class="intro" data-i18n="home.uses.p">
+      Four trips the map answers in a second, each with the number it comes back with.
+    </p>
+    <div class="cards">
+      <a class="card" href="/map#HWH">
+        <span class="tag" data-i18n="home.use1.tag">Weekend</span>
+        <span class="fig" data-i18n="home.use1.fig">2,361</span>
+        <span class="cap" data-i18n="home.use1.cap">stations within 12 h of Howrah Jn</span>
+        <h3 data-i18n="home.use1.h3">Pick a place you can be back from by Monday.</h3>
+        <span class="foot" data-i18n="home.use1.foot">The map · hour chips</span>
+      </a>
+      <a class="card" href="/map#NDLS/BSB">
+        <span class="tag" data-i18n="home.use2.tag">Overnight</span>
+        <span class="fig" data-i18n="home.use2.fig">8h 00m</span>
+        <span class="cap" data-i18n="home.use2.cap">New Delhi → Varanasi on the Vande Bharat</span>
+        <h3 data-i18n="home.use2.h3">Leave after work and wake up there.</h3>
+        <span class="foot" data-i18n="home.use2.foot">Journey planner · direct trains</span>
+      </a>
+      <a class="card" href="/map#NDLS">
+        <span class="tag" data-i18n="home.use3.tag">Moving</span>
+        <span class="fig" data-i18n="home.use3.fig">2,876</span>
+        <span class="cap" data-i18n="home.use3.cap">stations within 12 h of New Delhi</span>
+        <h3 data-i18n="home.use3.h3">See which towns are really close to home.</h3>
+        <span class="foot" data-i18n="home.use3.foot">The map · travel date</span>
+      </a>
+      <a class="card" href="/map?chat=1">
+        <span class="tag" data-i18n="home.use4.tag">In a hurry</span>
+        <span class="fig" data-i18n="home.use4.fig">1 question</span>
+        <span class="cap" data-i18n="home.use4.cap">answered from the same timetable</span>
+        <h3 data-i18n="home.use4.h3">Just ask which train to take tonight.</h3>
+        <span class="foot" data-i18n="home.use4.foot">Assistant · English or Hindi</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="ways">
+    <h2 data-i18n="home.ways.h2">Find your way in.</h2>
+    <div class="cards">
+      <a class="card" href="/map#NDLS">
+        <h3 data-i18n="home.way1.h3">Travellers</h3>
+        <p data-i18n="home.way1.p">Start from your own station and see the country shrink to the time you have.</p>
+        <span class="go" data-i18n="home.way1.cta">Open the map →</span>
+      </a>
+      <a class="card" href="/map#NDLS/MMCT">
+        <h3 data-i18n="home.way2.h3">Planning a trip</h3>
+        <p data-i18n="home.way2.p">Set a date, get the fastest journey, every direct train and a link to book.</p>
+        <span class="go" data-i18n="home.way2.cta">Plan a journey →</span>
+      </a>
+      <a class="card" href="/map?lang=hi">
+        <h3 data-i18n="home.way3.h3">हिंदी में</h3>
+        <p data-i18n="home.way3.p">The whole site, and the assistant's answers, in Hindi — one switch in the bar.</p>
+        <span class="go" data-i18n="home.way3.cta">हिंदी में खोलें →</span>
+      </a>
+      <a class="card" href="/api/stations">
+        <h3 data-i18n="home.way4.h3">Developers</h3>
+        <p data-i18n="home.way4.p">Plain JSON for stations, travel times, journeys and direct trains. No key.</p>
+        <span class="go" data-i18n="home.way4.cta">See the API →</span>
+      </a>
+      <a class="card" href="#faq">
+        <h3 data-i18n="home.way5.h3">Just curious</h3>
+        <p data-i18n="home.way5.p">How the times are worked out, where the feed comes from and what it misses.</p>
+        <span class="go" data-i18n="home.way5.cta">Read the FAQ →</span>
+      </a>
+    </div>
   </section>
 
   <section class="notes">
@@ -369,9 +634,10 @@
       <details>
         <summary data-i18n="home.faq.q3">What do the colours mean?</summary>
         <p class="answer" data-i18n="home.faq.a3">
-          The colour is a travel time from your chosen station: deep red within the first hour or two, orange through two to eight hours, pale yellow out to 36 hours and beyond. The
-          slider at the side cuts the map down to the time you actually have, so you can see exactly
-          where a long weekend or an overnight train can take you.
+          The colour is a travel time from your chosen station: deep red within the first hour or two,
+          orange through two to eight hours, pale yellow out to 36 hours and beyond. The chips and the
+          slider cut the map down to the time you actually have, so you can see exactly where a long
+          weekend or an overnight train can take you.
         </p>
       </details>
       <details>
@@ -414,13 +680,19 @@
   <section class="closing">
     <h2 data-i18n="home.closing.h2">Pick a station. See the country shrink.</h2>
     <p data-i18n="home.closing.p">The whole network, recoloured in a second.</p>
-    <a class="btn primary" href="/map" data-i18n="home.closing.cta">Open the map</a>
+    <div class="cta">
+      <a class="btn primary" href="/map" data-i18n="home.closing.cta">Open the map</a>
+      <a class="btn ghost" href="/map?chat=1" data-i18n="home.closing.cta2">Ask the assistant</a>
+    </div>
   </section>
+</div>
 
-  <footer>
+<footer>
+  <div class="wrap">
     <div class="foot-grid">
       <div class="foot-brand">
         <a class="mark" href="/"><img src="/favicon.png" alt=""> RailIndia</a>
+        <p class="foot-statement" data-i18n-html="home.footer.statement">Built from an open timetable.<br>Ready for any station.</p>
         <p data-i18n="home.footer.about">
           A travel-time map of the Indian Railways network, built from an open timetable feed.
           Free to use, no account, nothing stored about you.
@@ -467,59 +739,33 @@
       </span>
       <span style="margin-left:auto" data-i18n="home.footer.disclaimer">Not affiliated with Indian Railways or IRCTC.</span>
     </div>
-  </footer>
-</div>
+  </div>
+</footer>
 
-<script>
-  // Keep the headline numbers honest: they come from the timetable the server loaded.
-  // The raw values are kept on window so the language switch can re-format them.
-  window.railIndiaHome = { stationCount: null, trainCount: null, feedVersion: null };
-  window.railIndiaRenderStats = () => {
-    const d = window.railIndiaHome;
-    const locale = document.documentElement.lang === 'hi' ? 'hi-IN' : 'en-IN';
-    if (d.stationCount !== null) {
-      document.getElementById('statStations').textContent = d.stationCount.toLocaleString(locale);
-    }
-    if (d.trainCount) {
-      document.getElementById('statTrains').textContent = d.trainCount.toLocaleString(locale);
-    }
-    if (d.feedVersion) {
-      const date = d.feedVersion.slice(0, 10);
-      const stamp = window.railIndiaT ? window.railIndiaT('home.feedDate', { date }) : `, feed of ${date}`;
-      const faq = window.railIndiaT
-        ? window.railIndiaT('home.faqFeed', { date })
-        : ` (the build on this site is the ${date} feed)`;
-      const feedEl = document.getElementById('feedDate');
-      const faqEl = document.getElementById('faqFeed');
-      if (feedEl) feedEl.textContent = stamp;
-      if (faqEl) faqEl.textContent = faq;
-    }
-  };
-  fetch('/api/stations')
-    .then((r) => r.json())
-    .then((d) => {
-      const meta = d.meta || {};
-      window.railIndiaHome = {
-        stationCount: d.stations.length,
-        trainCount: meta.trainCount || null,
-        feedVersion: meta.feedVersion || null,
-      };
-      window.railIndiaRenderStats();
-    })
-    .catch(() => { /* the static numbers stay */ });
 
-  document.getElementById('year').textContent = new Date().getFullYear();
-</script>
 <script type="module">
   import { applyTranslations, wireLanguageSwitch, t, onLangChange } from '/i18n.js';
 
-  // The plain script above formats the live numbers; it needs t() once the module is loaded.
-  window.railIndiaT = t;
+  // Headline numbers come from the timetable the server loaded; the raw values are kept so the
+  // language switch can re-format them.
+  const data = { stationCount: null, trainCount: null, feedVersion: null };
 
-  const stampYear = () => {
-    const el = document.getElementById('year');
-    if (el) el.textContent = new Date().getFullYear();
+  const renderStats = () => {
+    const locale = document.documentElement.lang === 'hi' ? 'hi-IN' : 'en-IN';
+    const stations = (data.stationCount ?? 8541).toLocaleString(locale);
+    const trains = (data.trainCount ?? 9795).toLocaleString(locale);
+    const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+    set('statStations', stations);
+    set('statTrains', trains);
+    set('liveLine', t('home.hero.live.value', { stations, trains }));
+    if (data.feedVersion) {
+      const date = data.feedVersion.slice(0, 10);
+      set('feedDate', t('home.feedDate', { date }));
+      set('faqFeed', t('home.faqFeed', { date }));
+    }
+    set('year', new Date().getFullYear());
   };
+
   const stampHead = () => {
     document.title = t('home.title');
     const meta = document.querySelector('meta[name="description"]');
@@ -529,6 +775,7 @@
     const alts = {
       heroShot: 'home.hero.imgAlt',
       mapShot: 'home.map.imgAlt',
+      hoursShot: 'home.hours.imgAlt',
       journeyShot: 'home.planner.imgAlt',
       assistantShot: 'home.assistant.imgAlt',
     };
@@ -537,18 +784,48 @@
       if (el) el.alt = t(key);
     }
   };
-  const refresh = () => {
-    stampHead();
-    stampAlts();
-    // data-i18n-html rewrote the spans the stats script writes into, so fill them again.
-    stampYear();
-    window.railIndiaRenderStats();
+  // data-i18n-html replaces the spans the numbers live in, so everything is stamped again.
+  const renderTicks = () => {
+    const el = document.getElementById('heroTicks');
+    if (el) el.innerHTML = [1, 2, 4, 8, 18, 36].map((h) => `<span>${t('map.hours.value', { h })}</span>`).join('');
   };
+  const refresh = () => { stampHead(); stampAlts(); renderStats(); renderTicks(); };
 
   applyTranslations();
   wireLanguageSwitch();
   refresh();
   onLangChange(refresh);
+
+  fetch('/api/stations')
+    .then((r) => r.json())
+    .then((d) => {
+      const meta = d.meta || {};
+      data.stationCount = d.stations.length;
+      data.trainCount = meta.trainCount || null;
+      data.feedVersion = meta.feedVersion || null;
+      renderStats();
+    })
+    .catch(() => { /* the numbers the build shipped with stay */ });
+
+  // Hairline under the sticky header once the page scrolls.
+  const top = document.getElementById('top');
+  const onScroll = () => top.classList.toggle('stuck', window.scrollY > 8);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  // The rail marks the step you are reading.
+  const railItems = [...document.querySelectorAll('.rail li')];
+  const steps = [...document.querySelectorAll('.step')];
+  if (railItems.length && 'IntersectionObserver' in window) {
+    const mark = (id) => railItems.forEach((li) => li.classList.toggle('on', li.dataset.rail === id));
+    mark('map');
+    const io = new IntersectionObserver((entries) => {
+      const visible = entries.filter((e) => e.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (visible) mark(visible.target.id);
+    }, { rootMargin: '-25% 0px -60% 0px' });
+    steps.forEach((s) => io.observe(s));
+  }
 </script>
 </body>
 </html>

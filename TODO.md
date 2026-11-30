@@ -45,3 +45,8 @@
   the switcher in the map top bar and the landing page header (and footer) persists the choice in
   `localStorage`, `?lang=hi` forces it, and the AI assistant is told to answer in Hindi when the
   page is in Hindi. Counts and dates follow the locale.
+- [x] **Landing page rebuilt in the Aleria layout.** Following aleria.ai: a dark announcement
+  strip, a sticky header, a three-part hero (copy, screenshot, numbered 01–04 index), a stepped
+  walkthrough with a sticky rail that marks the step you are reading and two big figures per step,
+  a "what people do with a map like this" card grid, a "find your way in" grid, and a dark footer
+  with a statement line. Both languages, checked at 390px and 1440px.

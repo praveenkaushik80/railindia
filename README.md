@@ -88,3 +88,9 @@ plain question-and-answer history; nothing is stored on the server.
   `wireLanguageSwitch()` and `onLangChange()`, with English and Hindi tables for the map page and the
   landing page. The language comes from `?lang=`, then `localStorage` (`railindia-lang`), then the
   browser; `/api/chat` receives it and the assistant replies in Hindi when the page is Hindi.
+- The landing page (`public/index.html`) follows the layout language of aleria.ai: announcement
+  strip, sticky header, a hero split into copy, screenshot and a numbered index, a four-step
+  walkthrough (`#map`, `#hours`, `#planner`, `#assistant`) with a sticky rail driven by an
+  IntersectionObserver, card grids for uses and audiences, and a dark footer. All its copy is in
+  `public/i18n.js` under `home.*`; `tools/sync-en-keys.py` copies any new English string out of the
+  markup into the `en` table so a missing key can never print as a raw key.
