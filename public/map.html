@@ -273,6 +273,33 @@ function updateHash() {
   history.replaceState(null, '', `#${parts.join('/')}`);
 }
 
+// The panels float over the map, so keep the interesting part of it in the space that is left.
+function panelPadding() {
+  const W = window.innerWidth;
+  const panel = document.querySelector('.panel').getBoundingClientRect();
+  const chat = $('chat').hidden ? null : $('chat').getBoundingClientRect();
+  const left = panel.right + 20, right = chat ? W - chat.left + 20 : 20;
+  if (W - left - right >= 200) return { topLeft: [left, 20], bottomRight: [right, 20] };
+  if (panel.right < W * 0.75) return { topLeft: [left, 20], bottomRight: [20, 20] };
+  return { topLeft: [20, Math.min(panel.bottom + 10, window.innerHeight / 2)], bottomRight: [20, 20] };
+}
+
+// Frame everything reachable within the slider, so the coloured area fills the free space
+// instead of sitting in a corner at a fixed zoom.
+function fitToReachable() {
+  if (!times) return;
+  const maxMin = +$('hours').value * 60;
+  const points = [];
+  stations.forEach((s, i) => {
+    const t = times[i];
+    if (s[2] === null || s[3] === null) return;
+    if (i === origin || (t >= 0 && t <= maxMin)) points.push([s[3], s[2]]);
+  });
+  if (!points.length) return;
+  const { topLeft, bottomRight } = panelPadding();
+  map.fitBounds(points, { paddingTopLeft: topLeft, paddingBottomRight: bottomRight, maxZoom: 7 });
+}
+
 async function chooseOrigin(idx) {
   if (idx === dest) {
     // The two stations must differ: picking the destination as the start clears the destination.
@@ -291,7 +318,7 @@ async function chooseOrigin(idx) {
   if (!res.ok) { $('stat').textContent = 'Could not load travel times.'; return; }
   times = (await res.json()).times;
   render();
-  if (dest !== null) loadJourney(); else if (s[2] !== null) map.panTo([s[3], s[2]]);
+  if (dest !== null) loadJourney(); else fitToReachable();
 }
 
 function setDestination(idx) {
@@ -387,15 +414,8 @@ function showJourney(j) {
     ' On a phone you can also book in Indian Railways’ RailOne app (reserved and unreserved).</p>';
   $('journey').innerHTML = html;
   // Keep the route clear of the panels: beside them when there's room, otherwise below the left panel's top.
-  const W = window.innerWidth;
-  const panel = document.querySelector('.panel').getBoundingClientRect();
-  const chat = $('chat').hidden ? null : $('chat').getBoundingClientRect();
-  const left = panel.right + 20, right = chat ? W - chat.left + 20 : 20;
-  let topLeft, bottomRight = [20, 20];
-  if (W - left - right >= 200) { topLeft = [left, 20]; bottomRight = [right, 20]; }
-  else if (panel.right < W * 0.75) topLeft = [left, 20];
-  else topLeft = [20, Math.min(panel.bottom + 10, window.innerHeight / 2)];
-  if (bounds.length) map.fitBounds(bounds, { paddingTopLeft: topLeft, paddingBottomRight: bottomRight });
+  const { topLeft, bottomRight } = panelPadding();
+  if (bounds.length) map.fitBounds(bounds, { paddingTopLeft: topLeft, paddingBottomRight: bottomRight, maxZoom: 7 });
 }
 
 function tooltip(i) {
