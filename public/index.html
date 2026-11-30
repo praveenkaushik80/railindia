@@ -3,574 +3,284 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RailIndia</title>
-<meta name="description" content="How far can you go by train from any Indian station? A map of Indian Railways travel times, fastest journeys and direct trains.">
+<title>RailIndia — how far can you go by train?</title>
+<meta name="description" content="Pick any Indian station and see everywhere you can reach by train, coloured by travel time. Plan the fastest journey for a date, list direct trains, or just ask the built-in assistant.">
 <link rel="icon" href="/favicon.png" type="image/png">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<meta property="og:title" content="RailIndia — how far can you go by train?">
+<meta property="og:description" content="A travel-time map of the Indian Railways network, with a journey planner and an AI assistant that reads the timetable.">
+<meta property="og:image" content="/shots/map.png">
+<meta property="og:type" content="website">
 <style>
-  :root { --bg: #fff; --fg: #1d1d1f; --muted: #6b6b70; --line: #d9d9de; --hover: #eef1f6; --warn: #a1460b; }
+  :root {
+    --bg: #fbfaf8; --card: #fff; --fg: #1d1d1f; --muted: #6b6b70; --line: #e3e1dd;
+    --accent: #1d4ed8; --warm: #dd3497; --deep: #7a0177;
+  }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
-  #map { position: absolute; inset: 0; }
-  .basemap { filter: grayscale(1) contrast(.85) brightness(1.08); } /* keep the coloured dots readable */
-  .panel {
-    position: absolute; z-index: 1000; top: 12px; left: 12px; width: min(360px, calc(100% - 24px));
-    max-height: calc(100% - 24px); overflow-y: auto;
-    background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px;
-    box-shadow: 0 4px 16px rgba(0,0,0,.12);
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
-  h1 { font-size: 17px; margin: 0 0 2px; }
-  .sub { color: var(--muted); margin: 0 0 4px; }
-  label { display: block; font-weight: 600; margin: 10px 0 4px; }
-  label .opt { font-weight: 400; color: var(--muted); }
-  input[type=search], input[type=date] { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
-  #journey .notice { color: var(--warn); font-size: 13px; margin: 4px 0 0; }
-  #direct { margin-top: 10px; }
-  #direct:empty { display: none; }
-  #direct h3 { font-size: 14px; margin: 0 0 4px; }
-  #direct ol { list-style: none; margin: 0; padding: 0; }
-  #direct li { padding: 4px 0; border-bottom: 1px solid var(--line); }
-  #direct li:last-child { border-bottom: 0; }
-  #direct li.off { opacity: .6; }
-  #direct .train { display: block; font-weight: 600; font-size: 13px; }
-  #direct .times { color: var(--muted); font-size: 13px; }
-  #direct summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 4px 0; }
-  .book { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 3px; font-size: 12px; }
-  .book a { color: #1d4ed8; font-weight: 600; }
-  .book button { font: inherit; font-size: 12px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--fg); cursor: pointer; }
-  .book button:hover { background: var(--hover); }
-  .book-note { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
-  .combo { position: relative; }
-  .options {
-    position: absolute; z-index: 1; top: calc(100% + 2px); left: 0; right: 0; margin: 0; padding: 4px 0;
-    list-style: none; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
-    box-shadow: 0 4px 12px rgba(0,0,0,.15); max-height: 260px; overflow-y: auto;
-  }
-  .options[hidden] { display: none; }
-  .options li { padding: 6px 10px; display: flex; justify-content: space-between; gap: 8px; }
-  .options li[role=option] { cursor: pointer; }
-  .options li[aria-selected=true], .options li[role=option]:hover { background: var(--hover); }
-  .options li.hint { color: var(--warn); font-size: 12px; }
-  .options .code { color: var(--muted); font-variant-numeric: tabular-nums; }
-  .options mark { background: none; font-weight: 700; color: inherit; }
-  .message { color: var(--warn); font-size: 12px; margin: 4px 0 0; min-height: 0; }
-  .message:empty { display: none; }
-  #journey { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
-  #journey:empty { display: none; }
-  #journey .total { font-weight: 600; font-size: 15px; }
-  #journey ol { list-style: none; margin: 8px 0 0; padding: 0; }
-  #journey li.leg { border-left: 4px solid; padding: 2px 0 2px 8px; margin: 4px 0; }
-  #journey .train { font-weight: 600; }
-  #journey .times, #journey .change { color: var(--muted); font-size: 13px; }
-  #journey .change { padding: 2px 0 2px 12px; }
-  input[type=range] { width: 100%; }
-  .legend { display: flex; margin-top: 8px; border-radius: 4px; overflow: hidden; }
-  .legend span { flex: 1; height: 10px; }
-  .ticks { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
-  .stat { margin-top: 10px; }
-  .note { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
-  .note a { color: inherit; }
+  a { color: inherit; }
+  img { max-width: 100%; display: block; }
 
-  /* Chat */
-  button { font: inherit; cursor: pointer; }
-  .chat-open {
-    position: absolute; z-index: 1000; right: 16px; bottom: 28px; padding: 10px 16px;
-    border: 0; border-radius: 999px; background: #1d4ed8; color: #fff; font-weight: 600;
-    box-shadow: 0 4px 16px rgba(0,0,0,.25);
+  .wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+
+  /* Header */
+  .top { display: flex; align-items: center; gap: 14px; padding: 20px 0; }
+  .mark { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; font-size: 18px; text-decoration: none; }
+  .mark img { width: 30px; height: 30px; }
+  .top nav { margin-left: auto; display: flex; align-items: center; gap: 20px; font-size: 14px; }
+  .top nav a { color: var(--muted); text-decoration: none; }
+  .top nav a:hover { color: var(--fg); }
+
+  .btn {
+    display: inline-block; padding: 11px 20px; border-radius: 999px; text-decoration: none;
+    font-weight: 600; font-size: 15px; border: 1px solid transparent; white-space: nowrap;
   }
-  .chat {
-    position: absolute; z-index: 1100; top: 12px; right: 12px; bottom: 12px; width: min(400px, calc(100% - 24px));
-    display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line);
-    border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.18); overflow: hidden;
+  .btn.primary { background: var(--accent); color: #fff; box-shadow: 0 6px 20px rgba(29,78,216,.22); }
+  .btn.primary:hover { background: #1740b5; }
+  .btn.ghost { border-color: var(--line); background: var(--card); }
+  .btn.ghost:hover { border-color: #bcb9b3; }
+
+  /* Hero */
+  .hero { padding: 36px 0 20px; display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); gap: 44px; align-items: center; }
+  .eyebrow { font-size: 13px; letter-spacing: .09em; text-transform: uppercase; color: var(--warm); font-weight: 700; margin: 0 0 14px; }
+  h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 16px; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--deep), var(--warm) 45%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { font-size: 18px; color: #3c3c40; margin: 0 0 24px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .cta .hint { font-size: 13px; color: var(--muted); }
+
+  .shot { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); box-shadow: 0 18px 50px rgba(20,16,10,.12); }
+  .shot figcaption { font-size: 13px; color: var(--muted); padding: 9px 14px; border-top: 1px solid var(--line); background: #fff; }
+
+  /* Scale strip */
+  .scale { margin: 28px 0 10px; }
+  .scale .bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; }
+  .scale .bar span { flex: 1; }
+  .scale .ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin: 44px 0; }
+  .stats div { background: var(--card); padding: 18px 20px; }
+  .stats b { display: block; font-size: 26px; letter-spacing: -0.02em; }
+  .stats span { font-size: 13px; color: var(--muted); }
+
+  /* Features */
+  .feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 44px; align-items: center; padding: 48px 0; border-top: 1px solid var(--line); }
+  .feature:nth-child(even) .copy { order: 2; }
+  .feature h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.02em; margin: 10px 0 12px; }
+  .feature p { color: #3c3c40; margin: 0 0 14px; }
+  .feature ul { margin: 0 0 18px; padding-left: 18px; color: var(--muted); font-size: 15px; }
+  .feature li { margin-bottom: 5px; }
+  .tag { font-size: 12px; letter-spacing: .09em; text-transform: uppercase; font-weight: 700; color: var(--accent); }
+  .feature:nth-child(3) .tag { color: var(--warm); }
+  .feature:nth-child(4) .tag { color: #047857; }
+
+  /* Ask examples */
+  .asks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .asks a { font-size: 13px; text-decoration: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 13px; color: #3c3c40; }
+  .asks a:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Data / footer */
+  .notes { border-top: 1px solid var(--line); padding: 44px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px; }
+  .notes h3 { font-size: 15px; margin: 0 0 8px; }
+  .notes p { margin: 0; font-size: 14px; color: var(--muted); }
+  .closing { text-align: center; padding: 56px 0 24px; border-top: 1px solid var(--line); }
+  .closing h2 { font-size: clamp(26px, 4vw, 38px); letter-spacing: -0.02em; margin: 0 0 10px; }
+  .closing p { color: var(--muted); margin: 0 0 22px; }
+  footer { padding: 28px 0 44px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+  footer a { color: var(--muted); }
+
+  @media (max-width: 860px) {
+    .hero, .feature { grid-template-columns: 1fr; gap: 26px; padding-block: 32px; }
+    .feature:nth-child(even) .copy { order: 0; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .top nav a:not(.btn) { display: none; }
   }
-  .chat[hidden], .chat [hidden] { display: none !important; }
-  .chat header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
-  .chat header h2 { font-size: 15px; margin: 0; flex: 1; }
-  .chat header small { color: var(--muted); font-weight: 400; }
-  .link-btn { background: none; border: 0; color: var(--muted); padding: 4px; text-decoration: underline; font-size: 12px; }
-  .icon-btn { background: none; border: 0; font-size: 20px; line-height: 1; padding: 2px 6px; color: var(--fg); }
-  .chat-key { padding: 14px; overflow-y: auto; }
-  .chat-key p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
-  .chat-key input { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
-  .primary { margin-top: 8px; padding: 8px 14px; border: 0; border-radius: 6px; background: #1d4ed8; color: #fff; font-weight: 600; }
-  .primary:disabled { opacity: .6; }
-  .error { color: var(--warn); font-size: 13px; min-height: 0; margin: 6px 0 0; }
-  .chat-main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  .chat-log { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-  .msg { max-width: 88%; padding: 8px 12px; border-radius: 12px; overflow-wrap: anywhere; }
-  .msg p { margin: 0 0 6px; } .msg p:last-child { margin-bottom: 0; }
-  .msg ul, .msg ol { margin: 4px 0; padding-left: 20px; }
-  .msg code { font-size: 12px; background: rgba(0,0,0,.06); padding: 1px 4px; border-radius: 4px; }
-  .msg.user { align-self: flex-end; background: #1d4ed8; color: #fff; border-bottom-right-radius: 4px; }
-  .msg.user code { background: rgba(255,255,255,.2); }
-  .msg.assistant { align-self: flex-start; background: var(--hover); border-bottom-left-radius: 4px; }
-  .typing { color: var(--muted); font-style: italic; }
-  .activity { align-self: flex-start; font-size: 12px; color: var(--muted); padding-left: 4px; }
-  .activity::before { content: '⋯ '; }
-  .activity.done::before { content: '✓ '; color: #047857; }
-  .activity.failed { color: var(--warn); }
-  .activity.failed::before { content: '! '; }
-  .suggestions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
-  .suggestions button { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 10px; font-size: 12px; }
-  .suggestions button:hover { background: var(--hover); }
-  .chat-form { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); }
-  .chat-form textarea { flex: 1; resize: none; padding: 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; height: 40px; }
-  .chat-form button { padding: 0 14px; border: 0; border-radius: 6px; background: #1d4ed8; color: #fff; font-weight: 600; }
-  .chat-form button.stop { background: var(--warn); }
 </style>
 </head>
 <body>
-<div id="map"></div>
-<div class="panel">
-  <h1>RailIndia</h1>
-  <p class="sub">How far can you get by train? Pick a station or click a dot on the map (right-click a dot to set it as destination).</p>
 
-  <label for="from">Starting station</label>
-  <div class="combo">
-    <input id="from" type="search" placeholder="Type a station name or code, e.g. NDLS" autocomplete="off"
-      role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fromOptions">
-    <ul id="fromOptions" class="options" role="listbox" aria-label="Matching starting stations" hidden></ul>
-  </div>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="/"><img src="/favicon.png" alt=""> RailIndia</a>
+    <nav>
+      <a href="#map">The map</a>
+      <a href="#planner">Journeys</a>
+      <a href="#assistant">Assistant</a>
+      <a class="btn primary" href="/map">Open the map</a>
+    </nav>
+  </header>
 
-  <label for="to">Destination station <span class="opt">(optional)</span></label>
-  <div class="combo">
-    <input id="to" type="search" placeholder="Where to? e.g. MMCT" autocomplete="off"
-      role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="toOptions">
-    <ul id="toOptions" class="options" role="listbox" aria-label="Matching destination stations" hidden></ul>
-  </div>
-  <label for="date">Travel date</label>
-  <input id="date" type="date" required>
-  <p class="message" id="message" role="status"></p>
-  <div id="journey" aria-live="polite"></div>
-  <div id="direct" aria-live="polite"></div>
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Indian Railways, by travel time</p>
+      <h1>How far can you get <em>by train today?</em></h1>
+      <p class="lede">
+        Pick any of India's 8,500+ stations and the whole network recolours around it: every place
+        you can reach, shaded by how long the trains take. Then set a destination and a date to get
+        the fastest real journey, change by change.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="/map#NDLS">Explore from New Delhi</a>
+        <a class="btn ghost" href="/map#HWH/PURI">Howrah → Puri</a>
+        <span class="hint">No sign-up. Nothing to install.</span>
+      </div>
+      <div class="scale">
+        <div class="bar">
+          <span style="background:#7a0177"></span><span style="background:#ae017e"></span>
+          <span style="background:#dd3497"></span><span style="background:#f768a1"></span>
+          <span style="background:#fa9fb5"></span><span style="background:#fdae6b"></span>
+          <span style="background:#fd8d3c"></span><span style="background:#41b6c4"></span>
+          <span style="background:#2c7fb8"></span><span style="background:#253494"></span>
+        </div>
+        <div class="ticks"><span>0h</span><span>2h</span><span>4h</span><span>8h</span><span>18h</span><span>36h</span></div>
+      </div>
+    </div>
+    <figure class="shot" style="margin:0">
+      <img src="/shots/map.png" alt="The RailIndia map: stations around Howrah coloured from magenta to orange by travel time, with a control panel on the left." width="1280" height="800">
+      <figcaption>Everywhere within 12 hours of Howrah Jn — 2,361 stations.</figcaption>
+    </figure>
+  </section>
 
-  <label for="hours">Within <span id="hoursOut"></span> hours</label>
-  <input id="hours" type="range" min="1" max="36" value="12">
-  <div class="legend" id="legend"></div>
-  <div class="ticks" id="ticks"></div>
-  <div class="stat" id="stat" aria-live="polite"></div>
-  <p class="note">
-    Map: fastest scheduled ride per leg, plus 30 min per change of train; waiting for a connection is not counted.
-    Destination: the shortest real journey leaving on your travel date, using only trains that run that day and waiting for each with at least 30 min to change.
-    Timetable: community GTFS by <a href="https://github.com/Neo2308/indianrailways-gtfs" target="_blank" rel="noopener">Neo2308</a>
-    via <a href="https://github.com/reclaimchennai/India_GTFS" target="_blank" rel="noopener">India_GTFS</a><span id="feedDate"></span>.
-    Not official Indian Railways data.
-  </p>
+  <section class="stats" aria-label="What is in the timetable">
+    <div><b id="statStations">8,541</b><span>stations on the map</span></div>
+    <div><b id="statTrains">9,795</b><span>trains in the timetable</span></div>
+    <div><b>48h</b><span>how far the search reaches</span></div>
+    <div><b>30 min</b><span>allowed for every change</span></div>
+  </section>
+
+  <section class="feature" id="map">
+    <div class="copy">
+      <span class="tag">The map</span>
+      <h2>A travel-time atlas of the network</h2>
+      <p>
+        Every station is a dot. Choose a starting point and each dot takes the colour of its travel
+        time — deep purple for the first hour, orange through the afternoon, blue for the far end of
+        a 36-hour ride. The slider trims the map to the time you actually have.
+      </p>
+      <ul>
+        <li>Left-click a dot to start there, right-click to make it the destination.</li>
+        <li>Search by station name or code, with the usual codes first: NDLS, HWH, MAS, MMCT.</li>
+        <li>Share what you are looking at — the address carries the stations and the date.</li>
+      </ul>
+      <a class="btn ghost" href="/map#MAS">Start from Chennai Central</a>
+    </div>
+    <figure class="shot" style="margin:0">
+      <img src="/shots/map.png" alt="Stations coloured by travel time radiating from Howrah Junction across eastern India." width="1280" height="800" loading="lazy">
+    </figure>
+  </section>
+
+  <section class="feature" id="planner">
+    <div class="copy">
+      <span class="tag">Journey planner</span>
+      <h2>The fastest way there, on the day you travel</h2>
+      <p>
+        Add a destination and a date and RailIndia follows the clock and the calendar: only trains
+        that actually run that day, waiting for each connection, and at least half an hour to change
+        platforms. You get the total time, every leg, and the route drawn across the map.
+      </p>
+      <ul>
+        <li>Each leg lists train number, name, times and the days it runs.</li>
+        <li>Below it, every direct train for that pair — today's first, the rest folded away.</li>
+        <li>A booking link to IRCTC with the details ready to copy, and a note when the train is an unreserved local.</li>
+      </ul>
+      <a class="btn ghost" href="/map#NDLS/MMCT">See New Delhi → Mumbai Central</a>
+    </div>
+    <figure class="shot" style="margin:0">
+      <img src="/shots/journey.png" alt="A planned journey from New Delhi to Mumbai Central: 15h 40m direct on the 12952 Tejas Rajdhani, drawn as a blue line down the map." width="1280" height="800" loading="lazy">
+      <figcaption>New Delhi → Mumbai Central: 15h 40m, direct, with the route traced stop by stop.</figcaption>
+    </figure>
+  </section>
+
+  <section class="feature" id="assistant">
+    <div class="copy">
+      <span class="tag">Ask RailIndia</span>
+      <h2>An assistant that reads the timetable, not the internet</h2>
+      <p>
+        Ask in plain English. The assistant looks things up in the same timetable the map uses —
+        resolving station names, listing direct trains, planning journeys — and shows each lookup as
+        it happens. Answers about a route also move the map underneath.
+      </p>
+      <div class="asks">
+        <a href="/map?ask=Fastest%20way%20from%20Delhi%20to%20Goa%3F">Fastest way from Delhi to Goa?</a>
+        <a href="/map?ask=Which%20trains%20run%20direct%20from%20Howrah%20to%20Puri%3F">Direct trains Howrah → Puri?</a>
+        <a href="/map?ask=Where%20can%20I%20get%20from%20Bengaluru%20within%206%20hours%3F">Where can I reach from Bengaluru in 6h?</a>
+      </div>
+      <ul>
+        <li>No API key and no account: the assistant runs on the site's own AI.</li>
+        <li>It never invents a train — if the feed doesn't have it, it says so.</li>
+      </ul>
+      <a class="btn primary" href="/map?chat=1">Ask a question</a>
+    </div>
+    <figure class="shot" style="margin:0">
+      <img src="/shots/assistant.png" alt="The Ask RailIndia panel answering which trains run direct from Howrah to Puri, listing four trains with times and running days." width="1280" height="800" loading="lazy">
+      <figcaption>Every answer is built from tool lookups you can watch tick by.</figcaption>
+    </figure>
+  </section>
+
+  <section class="notes">
+    <div>
+      <h3>Where the timetable comes from</h3>
+      <p>
+        The community Indian Railways GTFS feed by
+        <a href="https://github.com/Neo2308/indianrailways-gtfs" target="_blank" rel="noopener">Neo2308</a>,
+        packaged by <a href="https://github.com/reclaimchennai/India_GTFS" target="_blank" rel="noopener">India_GTFS</a>.
+        It is not official Indian Railways data<span id="feedDate"></span>.
+      </p>
+    </div>
+    <div>
+      <h3>How the colours are worked out</h3>
+      <p>
+        Each leg is the fastest scheduled ride between two stops of one train, plus 30 minutes for
+        every change. Waiting for a connection isn't counted, so the map is an optimistic
+        typical-day estimate rather than a promise.
+      </p>
+    </div>
+    <div>
+      <h3>Before you travel</h3>
+      <p>
+        Confirm timings, fares, seat availability and live running on IRCTC or NTES. Reserved
+        tickets are sold on IRCTC; unreserved local trains are bought at the station or in the
+        RailOne app.
+      </p>
+    </div>
+  </section>
+
+  <section class="closing">
+    <h2>Pick a station. See the country shrink.</h2>
+    <p>The whole network, recoloured in a second.</p>
+    <a class="btn primary" href="/map">Open the map</a>
+  </section>
+
+  <footer>
+    <span>RailIndia</span>
+    <a href="/map">Map</a>
+    <a href="/map?chat=1">Assistant</a>
+    <a href="/health">Status</a>
+    <span style="margin-left:auto">Timetable data © its contributors · Basemap © Esri</span>
+  </footer>
 </div>
 
-<button id="chatOpen" class="chat-open" type="button">Ask RailIndia</button>
-<section id="chat" class="chat" aria-label="Chat with the RailIndia assistant" hidden>
-  <header>
-    <h2>Ask RailIndia <small>· built-in AI</small></h2>
-    <button id="chatClear" class="link-btn" type="button">Clear chat</button>
-    <button id="chatClose" class="icon-btn" type="button" aria-label="Close chat">×</button>
-  </header>
-  <div id="chatMain" class="chat-main">
-    <div id="chatLog" class="chat-log" role="log" aria-live="polite"></div>
-    <div id="chatSuggestions" class="suggestions">
-      <button type="button">Fastest way from Delhi to Goa?</button>
-      <button type="button">Which trains run direct from Howrah to Puri?</button>
-      <button type="button">Where can I get from Bengaluru within 6 hours?</button>
-    </div>
-    <form id="chatForm" class="chat-form">
-      <textarea id="chatInput" placeholder="Ask about trains, routes, travel times…" aria-label="Message"></textarea>
-      <button id="chatSend" type="submit">Send</button>
-      <button id="chatStop" class="stop" type="button" hidden>Stop</button>
-    </form>
-  </div>
-</section>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-// Hour bands and their colours, closest first.
-const BANDS = [1, 2, 3, 4, 6, 8, 12, 18, 24, 36];
-const COLORS = ['#7a0177', '#ae017e', '#dd3497', '#f768a1', '#fa9fb5', '#fdae6b', '#fd8d3c', '#41b6c4', '#2c7fb8', '#253494'];
-const bandColor = (min) => COLORS[BANDS.findIndex((h) => min <= h * 60)] || COLORS[COLORS.length - 1];
-const LEG_COLORS = ['#1d4ed8', '#047857', '#b45309', '#7c3aed']; // journey legs, cycled
-
-const map = L.map('map', { preferCanvas: true, zoomControl: false }).setView([22.5, 80], 5);
-L.control.zoom({ position: 'topright' }).addTo(map);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  maxZoom: 12, className: 'basemap',
-}).addTo(map);
-const routeLayer = L.layerGroup().addTo(map);
-
-const $ = (id) => document.getElementById(id);
-const fmt = (min) => `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m`;
-// Date and time `min` minutes after midnight starting `dateIso` (YYYY-MM-DD), e.g. "Fri, 27 Nov, 16:55".
-const when = (min, dateIso) => new Date(Date.parse(`${dateIso}T00:00:00Z`) + min * 60000)
-  .toLocaleString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-// IRCTC's search page can't be pre-filled from a link, so each train gets the link plus a
-// button that copies what to enter there (train, station codes, date as IRCTC shows it).
-const IRCTC_SEARCH = 'https://www.irctc.co.in/nget/train-search';
-const addDays = (dateIso, n) => new Date(Date.parse(`${dateIso}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
-function bookingActions(train, fromCode, toCode, dateIso, runs) {
-  // Numbers starting 6 or 7 are EMU/MEMU/DEMU local trains: unreserved, not sold on IRCTC.
-  if (/^[67]/.test(train)) {
-    return '<span class="book">Unreserved local train: buy a ticket at the station or in the RailOne app.</span>';
-  }
-  const when = dateIso ? dateIso.split('-').reverse().join('/') : `runs ${runs}`;
-  const details = `Train ${train}: ${fromCode} → ${toCode}, ${when}`;
-  return `<span class="book"><a href="${IRCTC_SEARCH}" target="_blank" rel="noopener">Book on IRCTC ↗</a>` +
-    `<button type="button" data-copy="${escapeHtml(details)}" aria-label="Copy booking details for train ${escapeHtml(train)}">Copy details</button></span>`;
-}
-document.addEventListener('click', async (e) => {
-  const b = e.target.closest('button[data-copy]');
-  if (!b) return;
-  try {
-    await navigator.clipboard.writeText(b.dataset.copy);
-    b.textContent = 'Copied';
-  } catch {
-    b.textContent = b.dataset.copy; // clipboard blocked: show the details to copy by hand
-  }
-  setTimeout(() => { b.textContent = 'Copy details'; }, 2500);
-});
-// Today's date where the visitor is, as YYYY-MM-DD.
-const localToday = () => {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
-const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const label = (i) => `${stations[i][1]} (${stations[i][0]})`;
-
-let stations = [], markers = [], times = null, origin = null, dest = null;
-let byCode = new Map(); // station code -> index
-let journeyRequest = 0; // ignore journey responses that arrive after a newer choice
-
-$('legend').innerHTML = COLORS.map((c) => `<span style="background:${c}"></span>`).join('');
-$('ticks').innerHTML = ['0', ...BANDS].filter((_, i) => i % 2 === 0 || i === BANDS.length).map((h) => `<span>${h}h</span>`).join('');
-
-function render() {
-  const maxMin = +$('hours').value * 60;
-  $('hoursOut').textContent = $('hours').value;
-  let reached = 0;
-  markers.forEach((m, i) => {
-    if (!m) return;
-    const t = times ? times[i] : -1;
-    const inRange = t >= 0 && t <= maxMin;
-    if (inRange) reached++;
-    m.setStyle(i === origin
-      ? { radius: 8, color: '#000', weight: 2, fillColor: '#fff', fillOpacity: 1 }
-      : i === dest
-        ? { radius: 8, color: '#000', weight: 2, fillColor: '#000', fillOpacity: 1 }
-        : inRange
-          ? { radius: 4, color: bandColor(t), weight: 0, fillColor: bandColor(t), fillOpacity: 0.85 }
-          : { radius: 2, color: '#999', weight: 0, fillColor: '#999', fillOpacity: times ? 0.25 : 0.6 });
-  });
-  for (const i of [dest, origin]) if (i !== null) markers[i]?.bringToFront();
-  $('stat').textContent = times ? `${reached.toLocaleString()} stations reachable from ${stations[origin][1]}.` : '';
-}
-
-// #FROM, #FROM/TO, or #FROM/TO/YYYY-MM-DD when the travel date isn't today.
-function updateHash() {
-  const parts = [origin, dest].filter((i) => i !== null).map((i) => stations[i][0]);
-  if (dest !== null && $('date').value !== localToday()) parts.push($('date').value);
-  history.replaceState(null, '', `#${parts.join('/')}`);
-}
-
-async function chooseOrigin(idx) {
-  if (idx === dest) {
-    // The two stations must differ: picking the destination as the start clears the destination.
-    setDestination(null);
-    $('message').textContent = 'Destination cleared: it was the same as the new starting station.';
-  } else {
-    $('message').textContent = '';
-  }
-  origin = idx;
-  $('from').value = label(idx);
-  updateHash();
-  $('stat').textContent = 'Calculating…';
-  const s = stations[idx];
-  const res = await fetch(`/api/times?from=${encodeURIComponent(s[0])}`);
-  if (origin !== idx) return;
-  if (!res.ok) { $('stat').textContent = 'Could not load travel times.'; return; }
-  times = (await res.json()).times;
-  render();
-  if (dest !== null) loadJourney(); else if (s[2] !== null) map.panTo([s[3], s[2]]);
-}
-
-function setDestination(idx) {
-  if (idx !== null && idx === origin) {
-    $('message').textContent = 'The destination can’t be the same as the starting station.';
-    return;
-  }
-  $('message').textContent = '';
-  dest = idx;
-  $('to').value = idx === null ? '' : label(idx);
-  updateHash();
-  render();
-  loadJourney();
-}
-
-async function loadJourney() {
-  const req = ++journeyRequest;
-  routeLayer.clearLayers();
-  $('journey').innerHTML = '';
-  $('direct').innerHTML = '';
-  if (dest === null || origin === null) return;
-  if (!$('date').value) { $('journey').textContent = 'Pick a travel date to see the journey.'; return; }
-  $('journey').textContent = 'Finding the fastest journey…';
-  const query = `from=${encodeURIComponent(stations[origin][0])}` +
-    `&to=${encodeURIComponent(stations[dest][0])}&date=${encodeURIComponent($('date').value)}`;
-  const [res, directRes] = await Promise.all([fetch(`/api/journey?${query}`), fetch(`/api/direct?${query}`)]);
-  if (req !== journeyRequest) return;
-  const [body, direct] = await Promise.all([res.json(), directRes.json()]);
-  if (req !== journeyRequest) return;
-  if (directRes.ok) showDirect(direct);
-  if (!res.ok) {
-    $('journey').innerHTML = `<div class="total">${escapeHtml(label(origin))} → ${escapeHtml(label(dest))}</div>` +
-      `<p class="times">${escapeHtml(body.error || 'Could not find a journey.')}</p>`;
-    return;
-  }
-  showJourney(body);
-}
-
-// Every train going straight from the start to the destination: those running on the travel
-// date first, the rest folded away. Times are clock times at each station, "+1" = next day.
-function showDirect(d) {
-  const clockTime = (min) => {
-    const days = Math.floor(min / 1440), m = min % 1440;
-    const t = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-    return days ? `${t} +${days}` : t;
-  };
-  const day = new Date(`${d.date}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
-  const row = (t) => `<li${t.runsOnDate ? '' : ' class="off"'}>` +
-    `<span class="train">${escapeHtml(t.train)} ${escapeHtml(t.name)}</span>` +
-    `<span class="times">${clockTime(t.departs)} → ${clockTime(t.arrives)} · ${fmt(t.minutes)} · ` +
-    `${escapeHtml(t.runs === 'Daily' ? 'daily' : t.runs)}</span>` +
-    bookingActions(t.train, stations[origin][0], stations[dest][0], t.runsOnDate ? d.date : null, t.runs) + '</li>';
-  if (!d.trains.length) {
-    $('direct').innerHTML = '<h3>Direct trains</h3><p class="times">No train runs straight between these stations, so you need to change.</p>';
-    return;
-  }
-  const on = d.trains.filter((t) => t.runsOnDate), off = d.trains.filter((t) => !t.runsOnDate);
-  let html = `<h3>Direct trains on ${escapeHtml(day)} (${on.length})</h3>`;
-  html += on.length ? `<ol>${on.map(row).join('')}</ol>` : `<p class="times">None runs on ${escapeHtml(day)}.</p>`;
-  if (off.length) html += `<details><summary>${off.length} more on other days</summary><ol>${off.map(row).join('')}</ol></details>`;
-  $('direct').innerHTML = html;
-}
-
-function showJourney(j) {
-  const changes = j.legs.length - 1;
-  let html = `<div class="total">${fmt(j.minutes)} · ${changes === 0 ? 'direct' : `${changes} change${changes > 1 ? 's' : ''}`}</div>`;
-  if (!j.leavesOnDate) {
-    const day = new Date(`${j.date}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
-    html += `<p class="notice">No journey leaves on ${escapeHtml(day)}. This is the next one.</p>`;
-  }
-  html += '<ol>';
-  const bounds = [];
-  j.legs.forEach((leg, n) => {
-    const color = LEG_COLORS[n % LEG_COLORS.length];
-    const first = leg.stops[0], last = leg.stops[leg.stops.length - 1];
-    if (n > 0) {
-      const wait = leg.departs - j.legs[n - 1].arrives;
-      html += `<li class="change">Change at ${escapeHtml(first.name)} · wait ${fmt(wait)}</li>`;
-    }
-    html += `<li class="leg" style="border-color:${color}">` +
-      `<div class="train">${escapeHtml(leg.train)} ${escapeHtml(leg.name)}</div>` +
-      `<div class="times">${escapeHtml(first.name)} (${escapeHtml(first.code)}) ${when(leg.departs, j.date)}<br>` +
-      `→ ${escapeHtml(last.name)} (${escapeHtml(last.code)}) ${when(leg.arrives, j.date)} · ${fmt(leg.arrives - leg.departs)}<br>` +
-      `Runs ${escapeHtml(leg.runs === 'Daily' ? 'daily' : `on ${leg.runs}`)} from ${escapeHtml(first.code)}</div>` +
-      bookingActions(leg.train, first.code, last.code, addDays(j.date, Math.floor(leg.departs / 1440))) + '</li>';
-    const line = leg.stops.filter((s) => s.lat !== null).map((s) => [s.lat, s.lon]);
-    bounds.push(...line);
-    L.polyline(line, { color: '#fff', weight: 8, opacity: 0.9, interactive: false }).addTo(routeLayer);
-    L.polyline(line, { color, weight: 4, interactive: false }).addTo(routeLayer);
-  });
-  html += '</ol><p class="book-note">IRCTC opens on its search page: enter the stations and date from “Copy details”, then pick the train.' +
-    (changes ? ' Each train is a separate booking.' : '') +
-    ' On a phone you can also book in Indian Railways’ RailOne app (reserved and unreserved).</p>';
-  $('journey').innerHTML = html;
-  // Keep the route clear of the panels: beside them when there's room, otherwise below the left panel's top.
-  const W = window.innerWidth;
-  const panel = document.querySelector('.panel').getBoundingClientRect();
-  const chat = $('chat').hidden ? null : $('chat').getBoundingClientRect();
-  const left = panel.right + 20, right = chat ? W - chat.left + 20 : 20;
-  let topLeft, bottomRight = [20, 20];
-  if (W - left - right >= 200) { topLeft = [left, 20]; bottomRight = [right, 20]; }
-  else if (panel.right < W * 0.75) topLeft = [left, 20];
-  else topLeft = [20, Math.min(panel.bottom + 10, window.innerHeight / 2)];
-  if (bounds.length) map.fitBounds(bounds, { paddingTopLeft: topLeft, paddingBottomRight: bottomRight });
-}
-
-function tooltip(i) {
-  const s = stations[i];
-  const t = times && times[i];
-  const when = i === origin ? 'start' : i === dest ? 'destination' : t >= 0 ? fmt(t) : times ? 'not reachable within 48h' : 'click to start here';
-  return `<b>${escapeHtml(s[1])}</b> (${escapeHtml(s[0])})<br>${when}`;
-}
-
-// Station search: a dropdown of matches as you type.
-// Ranking: exact code, then name prefix, then code prefix, then a word in the name, then anywhere in the name.
-const MAX_OPTIONS = 8;
-
-function findStations(query) {
-  const q = query.trim().toUpperCase();
-  if (!q) return [];
-  const scored = [];
-  stations.forEach((s, i) => {
-    const code = s[0].toUpperCase(), name = s[1].toUpperCase();
-    let score;
-    if (code === q) score = 0;
-    else if (name.startsWith(q)) score = 1;
-    else if (code.startsWith(q)) score = 2;
-    else if (name.includes(' ' + q)) score = 3;
-    else if (name.includes(q)) score = 4;
-    else return;
-    scored.push([score, name.length, i]);
-  });
-  scored.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  return scored.map((x) => x[2]);
-}
-
-function highlight(text, query) {
-  const q = query.trim().toUpperCase();
-  const at = q ? text.toUpperCase().indexOf(q) : -1;
-  if (at < 0) return escapeHtml(text);
-  const end = at + q.length;
-  return escapeHtml(text.slice(0, at)) + '<mark>' + escapeHtml(text.slice(at, end)) + '</mark>' + escapeHtml(text.slice(end));
-}
-
-// One search box with its dropdown.
-//   selected(): the station currently chosen in this box (or null)
-//   excluded(): the station chosen in the other box, which can't be picked here
-//   onPick(idx): called with the chosen station
-//   onClear(): if given, emptying the box clears the choice (optional field)
-function setupCombo({ input, list, excluded, excludedLabel, selected, onPick, onClear }) {
-  let matches = [], active = -1;
-  const idPrefix = `${input.id}-opt`;
-
-  const close = () => {
-    list.hidden = true; matches = []; active = -1;
-    input.setAttribute('aria-expanded', 'false');
-    input.removeAttribute('aria-activedescendant');
-  };
-  const setActive = (n) => {
-    active = n;
-    list.querySelectorAll('[role=option]').forEach((li, i) => li.setAttribute('aria-selected', String(i === n)));
-    if (n >= 0) {
-      input.setAttribute('aria-activedescendant', `${idPrefix}-${n}`);
-      $(`${idPrefix}-${n}`).scrollIntoView({ block: 'nearest' });
-    }
-  };
-  const pick = (n) => { const idx = matches[n]; close(); input.blur(); onPick(idx); };
-
-  input.addEventListener('input', () => {
-    if (!input.value.trim()) {
-      close();
-      if (onClear) onClear();
-      return;
-    }
-    const all = findStations(input.value);
-    const skip = excluded();
-    const hiddenSame = skip !== null && all.includes(skip);
-    matches = all.filter((i) => i !== skip).slice(0, MAX_OPTIONS);
-    let html = hiddenSame
-      ? `<li class="hint" aria-disabled="true">${escapeHtml(label(skip))} is the ${excludedLabel}, so it can’t be picked here.</li>`
-      : '';
-    html += matches.map((i, n) =>
-      `<li id="${idPrefix}-${n}" role="option" aria-selected="false" data-n="${n}">` +
-      `<span>${highlight(stations[i][1], input.value)}</span><span class="code">${highlight(stations[i][0], input.value)}</span></li>`
-    ).join('');
-    if (!matches.length && !hiddenSame) html = '<li aria-disabled="true">No matching station</li>';
-    list.innerHTML = html;
-    list.hidden = false;
-    input.setAttribute('aria-expanded', String(matches.length > 0));
-    setActive(matches.length ? 0 : -1);
-  });
-
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { close(); return; }
-    if (list.hidden || !matches.length) return;
-    if (e.key === 'ArrowDown') { e.preventDefault(); setActive((active + 1) % matches.length); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((active - 1 + matches.length) % matches.length); }
-    else if (e.key === 'Enter') { e.preventDefault(); pick(Math.max(active, 0)); }
-  });
-
-  // mousedown (not click) so the choice lands before the input loses focus.
-  list.addEventListener('mousedown', (e) => {
-    e.preventDefault();
-    const li = e.target.closest('li[data-n]');
-    if (li) pick(+li.dataset.n);
-  });
-  input.addEventListener('focus', () => input.select());
-  input.addEventListener('blur', () => {
-    close();
-    const s = selected();
-    input.value = s === null ? '' : label(s); // drop half-typed text
-  });
-}
-
-// What the chat (chat.js) may read and do on the map.
-window.railIndia = {
-  stations: () => stations,
-  codeIndex: (code) => byCode.get(code),
-  findStations,
-  localToday,
-  // Show a start-to-destination journey on a travel date (YYYY-MM-DD).
-  async showJourney(fromCode, toCode, date) {
-    const a = byCode.get(fromCode), b = byCode.get(toCode);
-    $('date').value = date;
-    if (origin !== a) {
-      if (dest === a) setDestination(null);
-      await chooseOrigin(a);
-    }
-    setDestination(b);
-  },
-  // Show the area reachable from a station within `hours`.
-  async showReach(fromCode, hours) {
-    const a = byCode.get(fromCode);
-    $('hours').value = hours;
-    if (dest !== null) setDestination(null);
-    if (origin !== a) await chooseOrigin(a);
-    render();
-    const s = stations[a];
-    if (s[2] !== null) map.panTo([s[3], s[2]]);
-  },
-};
-
-(async () => {
-  const data = await (await fetch('/api/stations')).json();
-  stations = data.stations;
-  const v = data.meta && data.meta.feedVersion;
-  if (v) $('feedDate').textContent = `, feed of ${v.slice(0, 10)}`;
-  byCode = new Map(stations.map((s, i) => [s[0], i]));
-  markers = stations.map((s, i) => {
-    if (s[2] === null) return null;
-    const m = L.circleMarker([s[3], s[2]], { radius: 2 }).addTo(map);
-    m.bindTooltip(() => tooltip(i));
-    m.on('click', () => chooseOrigin(i));
-    m.on('contextmenu', () => setDestination(i));
-    return m;
-  });
-  render();
-
-  $('hours').addEventListener('input', render);
-  setupCombo({
-    input: $('from'), list: $('fromOptions'),
-    excluded: () => dest, excludedLabel: 'destination', selected: () => origin,
-    onPick: chooseOrigin,
-  });
-  setupCombo({
-    input: $('to'), list: $('toOptions'),
-    excluded: () => origin, excludedLabel: 'starting station', selected: () => dest,
-    onPick: setDestination, onClear: () => { if (dest !== null) setDestination(null); },
-  });
-
-  $('date').value = localToday();
-  $('date').min = localToday();
-  $('date').addEventListener('change', () => { updateHash(); loadJourney(); });
-
-  // #FROM, #FROM/TO or #FROM/TO/YYYY-MM-DD
-  const [fromCode, toCode, dateParam] = location.hash.slice(1).toUpperCase().split('/');
-  const from = byCode.get(fromCode);
-  const to = byCode.get(toCode);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateParam || '') && dateParam >= localToday()) $('date').value = dateParam;
-  if (to !== undefined && to !== from) { dest = to; $('to').value = label(to); }
-  chooseOrigin(from !== undefined ? from : byCode.get('NDLS'));
-})();
+  // Keep the headline numbers honest: they come from the timetable the server loaded.
+  fetch('/api/stations')
+    .then((r) => r.json())
+    .then((d) => {
+      document.getElementById('statStations').textContent = d.stations.length.toLocaleString('en-IN');
+      const meta = d.meta || {};
+      if (meta.trainCount) {
+        document.getElementById('statTrains').textContent = meta.trainCount.toLocaleString('en-IN');
+      }
+      const version = meta.feedVersion;
+      if (version) {
+        document.getElementById('feedDate').textContent = `, feed of ${version.slice(0, 10)}`;
+      }
+    })
+    .catch(() => { /* the static numbers stay */ });
 </script>
-<script type="module" src="/chat.js"></script>
 </body>
 </html>

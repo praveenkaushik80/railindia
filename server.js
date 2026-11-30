@@ -13,7 +13,10 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const MAX_BODY = 256 * 1024;
 
-const stationsBody = JSON.stringify({ meta: net.meta, stations: net.stations });
+const stationsBody = JSON.stringify({
+  meta: { ...net.meta, trainCount: net.trains.length },
+  stations: net.stations,
+});
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
@@ -48,8 +51,11 @@ function readJsonBody(req) {
   });
 }
 
+// Friendly URLs for the two pages; everything else is looked up as a file.
+const PAGES = { '/': 'index.html', '/map': 'map.html' };
+
 function serveStatic(res, pathname) {
-  const file = path.join(PUBLIC, pathname === '/' ? 'index.html' : pathname);
+  const file = path.join(PUBLIC, PAGES[pathname] || pathname);
   if (!file.startsWith(PUBLIC + path.sep)) return send(res, 404, 'not found', 'text/plain');
   fs.readFile(file, (err, data) => {
     if (err) return send(res, 404, 'not found', 'text/plain');

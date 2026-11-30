@@ -172,11 +172,13 @@ function clearChat() {
 }
 
 // ---- Wiring ----
-$('chatOpen').addEventListener('click', () => {
+function openChat() {
   $('chat').hidden = false;
   $('chatOpen').hidden = true;
   $('chatInput').focus();
-});
+}
+
+$('chatOpen').addEventListener('click', openChat);
 $('chatClose').addEventListener('click', () => {
   $('chat').hidden = true;
   $('chatOpen').hidden = false;
@@ -196,3 +198,10 @@ $('chatSuggestions').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (b) send(b.textContent);
 });
+
+// ?chat=1 opens the assistant straight away, and ?ask=… also asks that question,
+// so a link can point someone at a ready answer.
+const params = new URLSearchParams(location.search);
+const asked = params.get('ask');
+if (params.get('chat') === '1' || asked) openChat();
+if (asked) send(asked);

@@ -28,3 +28,6 @@
   that are backed by the same timetable, streaming the answer and updating the map.
 - [x] **Deployment.** Dockerfile, `features.server`, `deploy.healthPath = /health`, dev command
   declared on the runtime port.
+- [x] **Landing page.** `/` introduces the map, journey planner and assistant with real
+  screenshots of the running app, live station and train counts from `/api/stations`, the colour
+  scale, data notes and links into `/map`, `/map?chat=1` and example questions.

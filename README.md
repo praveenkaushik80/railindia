@@ -12,8 +12,10 @@ Built on Manus: a zero-dependency Node server with no runtime packages, publishe
 npm start
 ```
 
-Open http://localhost:3000. Add `#HWH` to start from another station, `#NDLS/MMCT` to also show a
-journey to a destination, or `#NDLS/MMCT/2026-12-05` for a travel date.
+Open http://localhost:3000 for the landing page; the app itself is at `/map`.
+Add `#HWH` to start from another station, `#NDLS/MMCT` to also show a
+journey to a destination, or `#NDLS/MMCT/2026-12-05` for a travel date. `/map?chat=1` opens the assistant panel and
+`/map?ask=...` asks a question straight away.
 
 ## Project structure
 
@@ -22,7 +24,9 @@ journey to a destination, or `#NDLS/MMCT/2026-12-05` for a travel date.
 | `server.js` | HTTP routing, JSON API, chat endpoint and static files |
 | `lib/network.js` | The timetable in memory plus every search over it (map times, journeys, direct trains, station lookup) |
 | `lib/chat.js` | The assistant: prompt, tools, the model loop and its server-sent event stream |
-| `public/index.html` | Map, panels and all map/journey rendering |
+| `public/index.html` | Landing page: what the map, journey planner and assistant do, with screenshots |
+| `public/map.html` | Map, panels and all map/journey rendering |
+| `public/shots/*.png` | Screenshots of the running app used by the landing page |
 | `public/chat.js` | Chat UI: posts to `/api/chat` and renders the stream |
 | `data/network.json.gz` | The built timetable network |
 | `scripts/build-network.js` | Rebuilds that file from the GTFS feed |
@@ -66,7 +70,7 @@ plain question-and-answer history; nothing is stored on the server.
 - Running days come from the feed's calendar (built into `data/network.json.gz`); special trains are
   also limited to their calendar dates. The coloured map remains a typical-day estimate that ignores
   running days.
-- `public/index.html` draws the stations with Leaflet on OpenStreetMap tiles; the slider filters by
+- `public/map.html` draws the stations with Leaflet on Esri World Light Gray tiles; the slider filters by
   hours. With a destination it shows the fastest journey and, below it, every direct train (those
   running on the travel date first, the rest folded under "more on other days"). Each train links to
   IRCTC's search page (it can't be pre-filled from a link) with a "Copy details" button for the train

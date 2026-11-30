@@ -1,1 +1,1 @@
-{"routes":[{"path":"/","title":"RailIndia map"}]}
+{"routes":[{"path":"/","title":"RailIndia"},{"path":"/map","title":"Map and journey planner"}]}
