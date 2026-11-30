@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const OBS_DIR = path.join(ROOT, 'data', 'observations');
+const OBS_DIR = process.env.OBSERVATIONS_DIR || path.join(ROOT, 'data', 'observations');
 const argOut = process.argv.indexOf('--out');
 const OUT = argOut >= 0 ? process.argv[argOut + 1] : path.join(ROOT, 'data', 'own-confirmation-rates.csv');
 
@@ -100,3 +100,4 @@ function main() {
 }
 
 if (require.main === module) main();
+module.exports = { main, outcome, windowOf, bandOf };

@@ -17,6 +17,23 @@ Add `#HWH` to start from another station, `#NDLS/MMCT` to also show a
 journey to a destination, or `#NDLS/MMCT/2026-12-05` for a travel date. `/map?chat=1` opens the assistant panel and
 `/map?ask=...` asks a question straight away.
 
+## Tests
+
+```bash
+npm test            # node --test, no dependencies; ~10 s
+npm run test:offline  # the same without the language-model calls
+```
+
+`test/models.test.js` covers the timetable helpers, the demand forecasters (shape, determinism,
+metric arithmetic, leaderboard ordering) and the booking model (monotone in the WL number, berth
+never above travel, no-RAC classes, observed-cell lookup, input validation, cross-validated
+quality floors). `test/tsfm.test.js` covers the LLMTime encoding and the chart-approach
+benchmark, and runs the language model when it is configured. `test/http.test.js` boots the
+server on a random port and exercises every endpoint, including the 400/404/405/503 paths and
+path traversal. `test/i18n-tools.test.js` checks English/Hindi parity (keys, placeholders,
+markup), that every key the pages use exists, and the collector, training-set builder and
+trajectory exporter on fixture readings.
+
 ## Project structure
 
 | Path | Responsibility |
@@ -24,12 +41,17 @@ journey to a destination, or `#NDLS/MMCT/2026-12-05` for a travel date. `/map?ch
 | `server.js` | HTTP routing, JSON API, chat endpoint and static files |
 | `lib/network.js` | The timetable in memory plus every search over it (map times, journeys, direct trains, station lookup) |
 | `lib/chat.js` | The assistant: prompt, tools, the model loop and its server-sent event stream |
+| `lib/demand.js`, `lib/booking.js`, `lib/tsfm.js` | Demand forecasters and backtest; booking model on the PNR Predict data; foundation-model forecasting (LLM zero-shot and the trajectory benchmark) |
 | `public/index.html` | Landing page: what the map, journey planner and assistant do, with screenshots |
 | `public/map.html` | Map, panels and all map/journey rendering |
+| `public/insights.html` | The models page: forecast, leaderboard, booking chance, trajectory benchmark, method |
 | `public/shots/*.png` | Screenshots of the running app used by the landing page |
 | `public/chat.js` | Chat UI: posts to `/api/chat` and renders the stream |
 | `data/network.json.gz` | The built timetable network |
+| `data/waitlist-confirmation-rates.csv`, `data/trajectories.csv` | PNR Predict dataset (CC BY 4.0) and its chart-approach series exported for offline TSFM runs |
 | `scripts/build-network.js` | Rebuilds that file from the GTFS feed |
+| `tools/` | Availability collector, training-set builder, trajectory exporter, i18n key sync |
+| `test/` | The test suite (`npm test`) |
 
 ## Data
 
@@ -50,7 +72,11 @@ The conversation loop lives on the server (`lib/chat.js`): the model calls `find
 `direct_trains`, `fastest_journey` and `reachable_within`, which read the same in-memory timetable as
 the API. The answer is streamed back as server-sent events, together with tool activity and map
 actions, so `fastest_journey` and `reachable_within` also move the map. The browser keeps only the
-plain question-and-answer history; nothing is stored on the server.
+plain question-and-answer history; nothing is stored on the server. The model id is read from
+`RAILINDIA_CHAT_MODEL` (default `claude-sonnet-4-6`, which the platform catalog now lists as
+retired and aliases to a current model; set the variable to move to a listed id). The zero-shot
+forecaster uses `RAILINDIA_TSFM_MODEL` (default `gemini-3.5-flash-lite`, the cheapest and
+fastest listed model, which is what a digits-only continuation needs).
 
 ## How it works
 
@@ -99,7 +125,7 @@ plain question-and-answer history; nothing is stored on the server.
 
 Two models run on the server and are shown on their own page.
 
-**Demand forecasting** (`lib/demand.js`, `GET /api/forecast?from=&to=&horizon=`). Five
+**Demand forecasting** (`lib/demand.js`, `GET /api/forecast?from=&to=&horizon=`). Five in-process
 forecasters run over the same daily series for a route: seasonal naive as the baseline, Theta,
 Holt-Winters with a damped trend, ridge regression on calendar features (weekday, season,
 distance to a festival), and a patch-retrieval model that matches the last 28 days against
@@ -109,6 +135,34 @@ just nearest-neighbour matching, so it also answers on a route with no history o
 rolling-origin backtest of six folds scores every model with MAE, RMSE, MAPE, MASE and a
 pinball loss, following the benchmark setup in the Grid Dynamics TSFM comparison; the winning
 model supplies the 80% band drawn on the chart.
+
+**Foundation models** (`lib/tsfm.js`). Two things on the page earn the name, and the page says
+exactly what each one is. `GET /api/forecast/llm?from=&to=&horizon=` is the LLMTime recipe
+(Gruver et al., 2023): the last 112 days are rescaled, written out as comma-separated integers
+and the platform language model is asked to continue them, no training and no features. It is
+scored with the same metrics and the same MASE denominator as the leaderboard, on the last two
+folds (each fold is a separate call), and then asked for the forecast itself; the page merges the
+row into the leaderboard when it arrives and tags it `2 folds`. Without `MANUS_API_URL` /
+`MANUS_API_KEY` the endpoint answers 503 and the page leaves the row off.
+
+`GET /api/booking/trajectory` reads the PNR Predict table as time series. For every waiting
+list × class × WL band measured in all five windows (59 series, 6,192 passengers behind the
+target cells), the could-travel rate at 2+ weeks, 1–2 weeks and 3–7 days is the context and the
+1–3 days and under-1-day readings are the targets. Six forecasters compete leave-one-series-out,
+weighted by the passengers in the target cells: persistence (the MASE unit), drift, pooled shift
+(persistence plus the average far-to-near change of the other series), patch retrieval
+(nearest neighbours over the other series' z-normalised contexts), the booking logistic model
+refitted without the held-out series, and the language model continuing all 59 series in one
+batched zero-shot prompt. Scores are MAE and RMSE in percentage points, MASE, the share of
+target cells where the forecast lands inside the published 95% interval, and the share of
+clear moves (≥3 pp) whose direction was called right. On this data the refitted logistic model
+wins (MAE 8.3 pp, 88% inside the CI), pooled shift is second, the LLM and patch retrieval beat
+persistence by about 10%, and drift is worse than doing nothing. `?llm=0` skips the model call.
+
+Chronos, TimesFM and TTM checkpoints need a Python runtime, which this app deliberately does
+not ship. `node tools/export-trajectories.js` writes `data/trajectories.csv` (one row per
+series × step, with `role` = context/target and the passenger weight) so those models can be
+run offline against the same split and compared with the numbers on the page.
 
 **Booking confirmation** (`lib/booking.js`, `GET /api/booking?...`, `GET /api/booking/report`).
 Fitted on measured outcomes, not guesses: PNR Predict's public dataset of 5,952 waitlisted

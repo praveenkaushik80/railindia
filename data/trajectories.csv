@@ -1,0 +1,296 @@
+series_id,waiting_list,class,wl_from,wl_to,step,window,days_before_chart_mid,passengers,could_travel_rate,confirmed_berth_rate,role
+GNWL-1A-1,GNWL,1A,1,5,0,2+ weeks,17.5,2,50.00,50.00,context
+GNWL-1A-1,GNWL,1A,1,5,1,1–2 weeks,10.5,11,90.91,90.91,context
+GNWL-1A-1,GNWL,1A,1,5,2,3–7 days,5,41,90.24,90.24,context
+GNWL-1A-1,GNWL,1A,1,5,3,1–3 days,2,76,72.37,72.37,target
+GNWL-1A-1,GNWL,1A,1,5,4,Under 1 day,0.5,127,68.50,68.50,target
+GNWL-2A-1,GNWL,2A,1,5,0,2+ weeks,17.5,11,100.00,90.91,context
+GNWL-2A-1,GNWL,2A,1,5,1,1–2 weeks,10.5,21,100.00,76.19,context
+GNWL-2A-1,GNWL,2A,1,5,2,3–7 days,5,50,96.00,68.00,context
+GNWL-2A-1,GNWL,2A,1,5,3,1–3 days,2,108,92.59,54.63,target
+GNWL-2A-1,GNWL,2A,1,5,4,Under 1 day,0.5,133,87.97,39.85,target
+GNWL-2A-6,GNWL,2A,6,10,0,2+ weeks,17.5,6,83.33,83.33,context
+GNWL-2A-6,GNWL,2A,6,10,1,1–2 weeks,10.5,19,84.21,47.37,context
+GNWL-2A-6,GNWL,2A,6,10,2,3–7 days,5,39,87.18,41.03,context
+GNWL-2A-6,GNWL,2A,6,10,3,1–3 days,2,69,75.36,28.99,target
+GNWL-2A-6,GNWL,2A,6,10,4,Under 1 day,0.5,115,60.87,27.83,target
+GNWL-2A-11,GNWL,2A,11,20,0,2+ weeks,17.5,9,88.89,33.33,context
+GNWL-2A-11,GNWL,2A,11,20,1,1–2 weeks,10.5,16,75.00,31.25,context
+GNWL-2A-11,GNWL,2A,11,20,2,3–7 days,5,55,65.45,32.73,context
+GNWL-2A-11,GNWL,2A,11,20,3,1–3 days,2,97,55.67,29.90,target
+GNWL-2A-11,GNWL,2A,11,20,4,Under 1 day,0.5,95,28.42,13.68,target
+GNWL-2A-21,GNWL,2A,21,30,0,2+ weeks,17.5,7,100.00,0.00,context
+GNWL-2A-21,GNWL,2A,21,30,1,1–2 weeks,10.5,13,61.54,0.00,context
+GNWL-2A-21,GNWL,2A,21,30,2,3–7 days,5,33,54.55,30.30,context
+GNWL-2A-21,GNWL,2A,21,30,3,1–3 days,2,34,17.65,17.65,target
+GNWL-2A-21,GNWL,2A,21,30,4,Under 1 day,0.5,39,43.59,25.64,target
+GNWL-2A-31,GNWL,2A,31,50,0,2+ weeks,17.5,4,100.00,25.00,context
+GNWL-2A-31,GNWL,2A,31,50,1,1–2 weeks,10.5,8,62.50,50.00,context
+GNWL-2A-31,GNWL,2A,31,50,2,3–7 days,5,11,27.27,27.27,context
+GNWL-2A-31,GNWL,2A,31,50,3,1–3 days,2,15,20.00,20.00,target
+GNWL-2A-31,GNWL,2A,31,50,4,Under 1 day,0.5,12,8.33,0.00,target
+GNWL-3A-1,GNWL,3A,1,5,0,2+ weeks,17.5,27,100.00,70.37,context
+GNWL-3A-1,GNWL,3A,1,5,1,1–2 weeks,10.5,41,100.00,73.17,context
+GNWL-3A-1,GNWL,3A,1,5,2,3–7 days,5,48,91.67,47.92,context
+GNWL-3A-1,GNWL,3A,1,5,3,1–3 days,2,63,92.06,53.97,target
+GNWL-3A-1,GNWL,3A,1,5,4,Under 1 day,0.5,120,91.67,25.83,target
+GNWL-3A-6,GNWL,3A,6,10,0,2+ weeks,17.5,19,100.00,57.89,context
+GNWL-3A-6,GNWL,3A,6,10,1,1–2 weeks,10.5,20,95.00,45.00,context
+GNWL-3A-6,GNWL,3A,6,10,2,3–7 days,5,34,79.41,32.35,context
+GNWL-3A-6,GNWL,3A,6,10,3,1–3 days,2,70,78.57,31.43,target
+GNWL-3A-6,GNWL,3A,6,10,4,Under 1 day,0.5,111,67.57,26.13,target
+GNWL-3A-11,GNWL,3A,11,20,0,2+ weeks,17.5,24,95.83,25.00,context
+GNWL-3A-11,GNWL,3A,11,20,1,1–2 weeks,10.5,30,96.67,43.33,context
+GNWL-3A-11,GNWL,3A,11,20,2,3–7 days,5,67,88.06,41.79,context
+GNWL-3A-11,GNWL,3A,11,20,3,1–3 days,2,135,74.07,24.44,target
+GNWL-3A-11,GNWL,3A,11,20,4,Under 1 day,0.5,212,58.02,23.58,target
+GNWL-3A-21,GNWL,3A,21,30,0,2+ weeks,17.5,10,80.00,40.00,context
+GNWL-3A-21,GNWL,3A,21,30,1,1–2 weeks,10.5,30,73.33,30.00,context
+GNWL-3A-21,GNWL,3A,21,30,2,3–7 days,5,61,72.13,14.75,context
+GNWL-3A-21,GNWL,3A,21,30,3,1–3 days,2,112,61.61,22.32,target
+GNWL-3A-21,GNWL,3A,21,30,4,Under 1 day,0.5,131,45.04,12.21,target
+GNWL-3A-31,GNWL,3A,31,50,0,2+ weeks,17.5,24,83.33,8.33,context
+GNWL-3A-31,GNWL,3A,31,50,1,1–2 weeks,10.5,42,71.43,19.05,context
+GNWL-3A-31,GNWL,3A,31,50,2,3–7 days,5,106,48.11,12.26,context
+GNWL-3A-31,GNWL,3A,31,50,3,1–3 days,2,134,37.31,11.19,target
+GNWL-3A-31,GNWL,3A,31,50,4,Under 1 day,0.5,136,21.32,8.09,target
+GNWL-3A-51,GNWL,3A,51,80,0,2+ weeks,17.5,13,46.15,0.00,context
+GNWL-3A-51,GNWL,3A,51,80,1,1–2 weeks,10.5,26,69.23,7.69,context
+GNWL-3A-51,GNWL,3A,51,80,2,3–7 days,5,57,50.88,15.79,context
+GNWL-3A-51,GNWL,3A,51,80,3,1–3 days,2,77,25.97,7.79,target
+GNWL-3A-51,GNWL,3A,51,80,4,Under 1 day,0.5,93,35.48,13.98,target
+GNWL-3A-81,GNWL,3A,81,120,0,2+ weeks,17.5,6,66.67,0.00,context
+GNWL-3A-81,GNWL,3A,81,120,1,1–2 weeks,10.5,12,83.33,25.00,context
+GNWL-3A-81,GNWL,3A,81,120,2,3–7 days,5,14,64.29,14.29,context
+GNWL-3A-81,GNWL,3A,81,120,3,1–3 days,2,18,38.89,27.78,target
+GNWL-3A-81,GNWL,3A,81,120,4,Under 1 day,0.5,26,30.77,11.54,target
+GNWL-3A-121,GNWL,3A,121,169,0,2+ weeks,17.5,2,50.00,50.00,context
+GNWL-3A-121,GNWL,3A,121,169,1,1–2 weeks,10.5,7,42.86,14.29,context
+GNWL-3A-121,GNWL,3A,121,169,2,3–7 days,5,10,10.00,10.00,context
+GNWL-3A-121,GNWL,3A,121,169,3,1–3 days,2,22,0.00,0.00,target
+GNWL-3A-121,GNWL,3A,121,169,4,Under 1 day,0.5,31,9.68,9.68,target
+GNWL-3E-1,GNWL,3E,1,5,0,2+ weeks,17.5,9,100.00,22.22,context
+GNWL-3E-1,GNWL,3E,1,5,1,1–2 weeks,10.5,12,100.00,8.33,context
+GNWL-3E-1,GNWL,3E,1,5,2,3–7 days,5,18,100.00,16.67,context
+GNWL-3E-1,GNWL,3E,1,5,3,1–3 days,2,28,100.00,39.29,target
+GNWL-3E-1,GNWL,3E,1,5,4,Under 1 day,0.5,34,97.06,26.47,target
+GNWL-3E-6,GNWL,3E,6,10,0,2+ weeks,17.5,9,100.00,11.11,context
+GNWL-3E-6,GNWL,3E,6,10,1,1–2 weeks,10.5,9,100.00,22.22,context
+GNWL-3E-6,GNWL,3E,6,10,2,3–7 days,5,12,83.33,50.00,context
+GNWL-3E-6,GNWL,3E,6,10,3,1–3 days,2,13,53.85,23.08,target
+GNWL-3E-6,GNWL,3E,6,10,4,Under 1 day,0.5,32,46.88,9.38,target
+GNWL-3E-11,GNWL,3E,11,20,0,2+ weeks,17.5,7,100.00,42.86,context
+GNWL-3E-11,GNWL,3E,11,20,1,1–2 weeks,10.5,10,80.00,40.00,context
+GNWL-3E-11,GNWL,3E,11,20,2,3–7 days,5,17,70.59,23.53,context
+GNWL-3E-11,GNWL,3E,11,20,3,1–3 days,2,23,56.52,4.35,target
+GNWL-3E-11,GNWL,3E,11,20,4,Under 1 day,0.5,31,41.94,16.13,target
+GNWL-3E-21,GNWL,3E,21,30,0,2+ weeks,17.5,3,100.00,0.00,context
+GNWL-3E-21,GNWL,3E,21,30,1,1–2 weeks,10.5,2,100.00,0.00,context
+GNWL-3E-21,GNWL,3E,21,30,2,3–7 days,5,12,100.00,25.00,context
+GNWL-3E-21,GNWL,3E,21,30,3,1–3 days,2,22,72.73,27.27,target
+GNWL-3E-21,GNWL,3E,21,30,4,Under 1 day,0.5,25,24.00,8.00,target
+GNWL-SL-1,GNWL,SL,1,5,0,2+ weeks,17.5,45,95.56,15.56,context
+GNWL-SL-1,GNWL,SL,1,5,1,1–2 weeks,10.5,51,96.08,9.80,context
+GNWL-SL-1,GNWL,SL,1,5,2,3–7 days,5,67,97.01,4.48,context
+GNWL-SL-1,GNWL,SL,1,5,3,1–3 days,2,95,97.89,8.42,target
+GNWL-SL-1,GNWL,SL,1,5,4,Under 1 day,0.5,118,98.31,6.78,target
+GNWL-SL-6,GNWL,SL,6,10,0,2+ weeks,17.5,47,95.74,14.89,context
+GNWL-SL-6,GNWL,SL,6,10,1,1–2 weeks,10.5,56,96.43,7.14,context
+GNWL-SL-6,GNWL,SL,6,10,2,3–7 days,5,80,92.50,10.00,context
+GNWL-SL-6,GNWL,SL,6,10,3,1–3 days,2,92,94.57,10.87,target
+GNWL-SL-6,GNWL,SL,6,10,4,Under 1 day,0.5,81,85.19,12.35,target
+GNWL-SL-11,GNWL,SL,11,20,0,2+ weeks,17.5,64,79.69,6.25,context
+GNWL-SL-11,GNWL,SL,11,20,1,1–2 weeks,10.5,103,75.73,3.88,context
+GNWL-SL-11,GNWL,SL,11,20,2,3–7 days,5,109,76.15,4.59,context
+GNWL-SL-11,GNWL,SL,11,20,3,1–3 days,2,112,74.11,8.04,target
+GNWL-SL-11,GNWL,SL,11,20,4,Under 1 day,0.5,168,76.79,16.67,target
+GNWL-SL-21,GNWL,SL,21,30,0,2+ weeks,17.5,36,97.22,8.33,context
+GNWL-SL-21,GNWL,SL,21,30,1,1–2 weeks,10.5,42,85.71,7.14,context
+GNWL-SL-21,GNWL,SL,21,30,2,3–7 days,5,64,75.00,12.50,context
+GNWL-SL-21,GNWL,SL,21,30,3,1–3 days,2,114,74.56,12.28,target
+GNWL-SL-21,GNWL,SL,21,30,4,Under 1 day,0.5,162,69.75,11.11,target
+GNWL-SL-31,GNWL,SL,31,50,0,2+ weeks,17.5,52,82.69,13.46,context
+GNWL-SL-31,GNWL,SL,31,50,1,1–2 weeks,10.5,74,56.76,16.22,context
+GNWL-SL-31,GNWL,SL,31,50,2,3–7 days,5,148,58.11,8.11,context
+GNWL-SL-31,GNWL,SL,31,50,3,1–3 days,2,204,57.35,11.27,target
+GNWL-SL-31,GNWL,SL,31,50,4,Under 1 day,0.5,205,41.46,6.34,target
+GNWL-SL-51,GNWL,SL,51,80,0,2+ weeks,17.5,70,50.00,5.71,context
+GNWL-SL-51,GNWL,SL,51,80,1,1–2 weeks,10.5,119,47.90,5.88,context
+GNWL-SL-51,GNWL,SL,51,80,2,3–7 days,5,97,43.30,7.22,context
+GNWL-SL-51,GNWL,SL,51,80,3,1–3 days,2,114,46.49,8.77,target
+GNWL-SL-51,GNWL,SL,51,80,4,Under 1 day,0.5,123,30.89,9.76,target
+GNWL-SL-81,GNWL,SL,81,120,0,2+ weeks,17.5,37,32.43,0.00,context
+GNWL-SL-81,GNWL,SL,81,120,1,1–2 weeks,10.5,29,37.93,0.00,context
+GNWL-SL-81,GNWL,SL,81,120,2,3–7 days,5,44,40.91,11.36,context
+GNWL-SL-81,GNWL,SL,81,120,3,1–3 days,2,40,35.00,25.00,target
+GNWL-SL-81,GNWL,SL,81,120,4,Under 1 day,0.5,32,34.38,34.38,target
+GNWL-SL-121,GNWL,SL,121,169,0,2+ weeks,17.5,1,0.00,0.00,context
+GNWL-SL-121,GNWL,SL,121,169,1,1–2 weeks,10.5,7,0.00,0.00,context
+GNWL-SL-121,GNWL,SL,121,169,2,3–7 days,5,8,37.50,37.50,context
+GNWL-SL-121,GNWL,SL,121,169,3,1–3 days,2,6,50.00,50.00,target
+GNWL-SL-121,GNWL,SL,121,169,4,Under 1 day,0.5,4,50.00,50.00,target
+GNWL-CC-1,GNWL,CC,1,5,0,2+ weeks,17.5,14,92.86,92.86,context
+GNWL-CC-1,GNWL,CC,1,5,1,1–2 weeks,10.5,28,96.43,96.43,context
+GNWL-CC-1,GNWL,CC,1,5,2,3–7 days,5,28,96.43,96.43,context
+GNWL-CC-1,GNWL,CC,1,5,3,1–3 days,2,38,97.37,97.37,target
+GNWL-CC-1,GNWL,CC,1,5,4,Under 1 day,0.5,54,96.30,96.30,target
+GNWL-CC-6,GNWL,CC,6,10,0,2+ weeks,17.5,16,100.00,100.00,context
+GNWL-CC-6,GNWL,CC,6,10,1,1–2 weeks,10.5,18,94.44,94.44,context
+GNWL-CC-6,GNWL,CC,6,10,2,3–7 days,5,15,93.33,93.33,context
+GNWL-CC-6,GNWL,CC,6,10,3,1–3 days,2,17,94.12,94.12,target
+GNWL-CC-6,GNWL,CC,6,10,4,Under 1 day,0.5,34,91.18,91.18,target
+GNWL-CC-11,GNWL,CC,11,20,0,2+ weeks,17.5,11,81.82,81.82,context
+GNWL-CC-11,GNWL,CC,11,20,1,1–2 weeks,10.5,21,61.90,61.90,context
+GNWL-CC-11,GNWL,CC,11,20,2,3–7 days,5,32,68.75,68.75,context
+GNWL-CC-11,GNWL,CC,11,20,3,1–3 days,2,33,69.70,69.70,target
+GNWL-CC-11,GNWL,CC,11,20,4,Under 1 day,0.5,33,54.55,54.55,target
+GNWL-CC-21,GNWL,CC,21,30,0,2+ weeks,17.5,8,62.50,62.50,context
+GNWL-CC-21,GNWL,CC,21,30,1,1–2 weeks,10.5,14,64.29,64.29,context
+GNWL-CC-21,GNWL,CC,21,30,2,3–7 days,5,24,75.00,75.00,context
+GNWL-CC-21,GNWL,CC,21,30,3,1–3 days,2,29,72.41,72.41,target
+GNWL-CC-21,GNWL,CC,21,30,4,Under 1 day,0.5,27,44.44,44.44,target
+GNWL-CC-31,GNWL,CC,31,50,0,2+ weeks,17.5,4,0.00,0.00,context
+GNWL-CC-31,GNWL,CC,31,50,1,1–2 weeks,10.5,9,44.44,44.44,context
+GNWL-CC-31,GNWL,CC,31,50,2,3–7 days,5,15,73.33,73.33,context
+GNWL-CC-31,GNWL,CC,31,50,3,1–3 days,2,20,65.00,65.00,target
+GNWL-CC-31,GNWL,CC,31,50,4,Under 1 day,0.5,20,85.00,85.00,target
+GNWL-2S-1,GNWL,2S,1,5,0,2+ weeks,17.5,12,100.00,100.00,context
+GNWL-2S-1,GNWL,2S,1,5,1,1–2 weeks,10.5,26,100.00,100.00,context
+GNWL-2S-1,GNWL,2S,1,5,2,3–7 days,5,32,100.00,100.00,context
+GNWL-2S-1,GNWL,2S,1,5,3,1–3 days,2,28,96.43,96.43,target
+GNWL-2S-1,GNWL,2S,1,5,4,Under 1 day,0.5,27,100.00,100.00,target
+GNWL-2S-6,GNWL,2S,6,10,0,2+ weeks,17.5,6,100.00,100.00,context
+GNWL-2S-6,GNWL,2S,6,10,1,1–2 weeks,10.5,14,100.00,100.00,context
+GNWL-2S-6,GNWL,2S,6,10,2,3–7 days,5,26,100.00,100.00,context
+GNWL-2S-6,GNWL,2S,6,10,3,1–3 days,2,20,95.00,95.00,target
+GNWL-2S-6,GNWL,2S,6,10,4,Under 1 day,0.5,18,88.89,88.89,target
+GNWL-2S-11,GNWL,2S,11,20,0,2+ weeks,17.5,8,100.00,100.00,context
+GNWL-2S-11,GNWL,2S,11,20,1,1–2 weeks,10.5,19,100.00,100.00,context
+GNWL-2S-11,GNWL,2S,11,20,2,3–7 days,5,22,100.00,100.00,context
+GNWL-2S-11,GNWL,2S,11,20,3,1–3 days,2,28,100.00,100.00,target
+GNWL-2S-11,GNWL,2S,11,20,4,Under 1 day,0.5,26,65.38,65.38,target
+GNWL-2S-21,GNWL,2S,21,30,0,2+ weeks,17.5,22,95.45,95.45,context
+GNWL-2S-21,GNWL,2S,21,30,1,1–2 weeks,10.5,16,93.75,93.75,context
+GNWL-2S-21,GNWL,2S,21,30,2,3–7 days,5,28,75.00,75.00,context
+GNWL-2S-21,GNWL,2S,21,30,3,1–3 days,2,26,30.77,30.77,target
+GNWL-2S-21,GNWL,2S,21,30,4,Under 1 day,0.5,24,12.50,12.50,target
+GNWL-2S-31,GNWL,2S,31,50,0,2+ weeks,17.5,27,88.89,88.89,context
+GNWL-2S-31,GNWL,2S,31,50,1,1–2 weeks,10.5,31,61.29,61.29,context
+GNWL-2S-31,GNWL,2S,31,50,2,3–7 days,5,51,27.45,27.45,context
+GNWL-2S-31,GNWL,2S,31,50,3,1–3 days,2,47,19.15,19.15,target
+GNWL-2S-31,GNWL,2S,31,50,4,Under 1 day,0.5,46,17.39,17.39,target
+GNWL-2S-51,GNWL,2S,51,80,0,2+ weeks,17.5,20,70.00,70.00,context
+GNWL-2S-51,GNWL,2S,51,80,1,1–2 weeks,10.5,18,44.44,44.44,context
+GNWL-2S-51,GNWL,2S,51,80,2,3–7 days,5,25,28.00,28.00,context
+GNWL-2S-51,GNWL,2S,51,80,3,1–3 days,2,25,40.00,40.00,target
+GNWL-2S-51,GNWL,2S,51,80,4,Under 1 day,0.5,22,40.91,40.91,target
+GNWL-2S-81,GNWL,2S,81,120,0,2+ weeks,17.5,10,30.00,30.00,context
+GNWL-2S-81,GNWL,2S,81,120,1,1–2 weeks,10.5,12,8.33,8.33,context
+GNWL-2S-81,GNWL,2S,81,120,2,3–7 days,5,13,30.77,30.77,context
+GNWL-2S-81,GNWL,2S,81,120,3,1–3 days,2,12,50.00,50.00,target
+GNWL-2S-81,GNWL,2S,81,120,4,Under 1 day,0.5,9,22.22,22.22,target
+RLWL-2A-1,RLWL,2A,1,5,0,2+ weeks,17.5,2,100.00,100.00,context
+RLWL-2A-1,RLWL,2A,1,5,1,1–2 weeks,10.5,14,64.29,64.29,context
+RLWL-2A-1,RLWL,2A,1,5,2,3–7 days,5,32,78.13,78.13,context
+RLWL-2A-1,RLWL,2A,1,5,3,1–3 days,2,85,71.76,70.59,target
+RLWL-2A-1,RLWL,2A,1,5,4,Under 1 day,0.5,142,57.04,56.34,target
+RLWL-2A-6,RLWL,2A,6,10,0,2+ weeks,17.5,2,100.00,100.00,context
+RLWL-2A-6,RLWL,2A,6,10,1,1–2 weeks,10.5,10,30.00,30.00,context
+RLWL-2A-6,RLWL,2A,6,10,2,3–7 days,5,13,23.08,23.08,context
+RLWL-2A-6,RLWL,2A,6,10,3,1–3 days,2,31,48.39,48.39,target
+RLWL-2A-6,RLWL,2A,6,10,4,Under 1 day,0.5,48,33.33,33.33,target
+PQWL-2A-1,PQWL,2A,1,5,0,2+ weeks,17.5,5,40.00,40.00,context
+PQWL-2A-1,PQWL,2A,1,5,1,1–2 weeks,10.5,12,66.67,66.67,context
+PQWL-2A-1,PQWL,2A,1,5,2,3–7 days,5,22,72.73,72.73,context
+PQWL-2A-1,PQWL,2A,1,5,3,1–3 days,2,30,56.67,56.67,target
+PQWL-2A-1,PQWL,2A,1,5,4,Under 1 day,0.5,58,58.62,58.62,target
+PQWL-2A-6,PQWL,2A,6,10,0,2+ weeks,17.5,4,50.00,50.00,context
+PQWL-2A-6,PQWL,2A,6,10,1,1–2 weeks,10.5,7,0.00,0.00,context
+PQWL-2A-6,PQWL,2A,6,10,2,3–7 days,5,14,42.86,42.86,context
+PQWL-2A-6,PQWL,2A,6,10,3,1–3 days,2,23,30.43,30.43,target
+PQWL-2A-6,PQWL,2A,6,10,4,Under 1 day,0.5,40,37.50,37.50,target
+PQWL-2A-11,PQWL,2A,11,20,0,2+ weeks,17.5,10,20.00,20.00,context
+PQWL-2A-11,PQWL,2A,11,20,1,1–2 weeks,10.5,7,28.57,28.57,context
+PQWL-2A-11,PQWL,2A,11,20,2,3–7 days,5,19,15.79,15.79,context
+PQWL-2A-11,PQWL,2A,11,20,3,1–3 days,2,31,12.90,12.90,target
+PQWL-2A-11,PQWL,2A,11,20,4,Under 1 day,0.5,30,13.33,13.33,target
+PQWL-3A-1,PQWL,3A,1,5,0,2+ weeks,17.5,9,100.00,100.00,context
+PQWL-3A-1,PQWL,3A,1,5,1,1–2 weeks,10.5,9,100.00,100.00,context
+PQWL-3A-1,PQWL,3A,1,5,2,3–7 days,5,12,75.00,75.00,context
+PQWL-3A-1,PQWL,3A,1,5,3,1–3 days,2,31,41.94,41.94,target
+PQWL-3A-1,PQWL,3A,1,5,4,Under 1 day,0.5,60,46.67,46.67,target
+PQWL-3A-6,PQWL,3A,6,10,0,2+ weeks,17.5,3,66.67,66.67,context
+PQWL-3A-6,PQWL,3A,6,10,1,1–2 weeks,10.5,7,28.57,28.57,context
+PQWL-3A-6,PQWL,3A,6,10,2,3–7 days,5,14,50.00,50.00,context
+PQWL-3A-6,PQWL,3A,6,10,3,1–3 days,2,30,43.33,43.33,target
+PQWL-3A-6,PQWL,3A,6,10,4,Under 1 day,0.5,50,38.00,38.00,target
+PQWL-3A-11,PQWL,3A,11,20,0,2+ weeks,17.5,7,85.71,85.71,context
+PQWL-3A-11,PQWL,3A,11,20,1,1–2 weeks,10.5,10,60.00,60.00,context
+PQWL-3A-11,PQWL,3A,11,20,2,3–7 days,5,13,46.15,46.15,context
+PQWL-3A-11,PQWL,3A,11,20,3,1–3 days,2,43,32.56,32.56,target
+PQWL-3A-11,PQWL,3A,11,20,4,Under 1 day,0.5,58,34.48,34.48,target
+PQWL-3A-21,PQWL,3A,21,30,0,2+ weeks,17.5,5,40.00,40.00,context
+PQWL-3A-21,PQWL,3A,21,30,1,1–2 weeks,10.5,5,40.00,40.00,context
+PQWL-3A-21,PQWL,3A,21,30,2,3–7 days,5,10,30.00,30.00,context
+PQWL-3A-21,PQWL,3A,21,30,3,1–3 days,2,15,33.33,33.33,target
+PQWL-3A-21,PQWL,3A,21,30,4,Under 1 day,0.5,37,24.32,24.32,target
+PQWL-3A-31,PQWL,3A,31,50,0,2+ weeks,17.5,3,0.00,0.00,context
+PQWL-3A-31,PQWL,3A,31,50,1,1–2 weeks,10.5,14,21.43,21.43,context
+PQWL-3A-31,PQWL,3A,31,50,2,3–7 days,5,22,13.64,13.64,context
+PQWL-3A-31,PQWL,3A,31,50,3,1–3 days,2,31,19.35,19.35,target
+PQWL-3A-31,PQWL,3A,31,50,4,Under 1 day,0.5,19,15.79,15.79,target
+PQWL-3E-1,PQWL,3E,1,5,0,2+ weeks,17.5,3,0.00,0.00,context
+PQWL-3E-1,PQWL,3E,1,5,1,1–2 weeks,10.5,5,0.00,0.00,context
+PQWL-3E-1,PQWL,3E,1,5,2,3–7 days,5,15,40.00,40.00,context
+PQWL-3E-1,PQWL,3E,1,5,3,1–3 days,2,23,43.48,43.48,target
+PQWL-3E-1,PQWL,3E,1,5,4,Under 1 day,0.5,28,42.86,42.86,target
+PQWL-3E-6,PQWL,3E,6,10,0,2+ weeks,17.5,3,33.33,33.33,context
+PQWL-3E-6,PQWL,3E,6,10,1,1–2 weeks,10.5,4,50.00,50.00,context
+PQWL-3E-6,PQWL,3E,6,10,2,3–7 days,5,5,60.00,60.00,context
+PQWL-3E-6,PQWL,3E,6,10,3,1–3 days,2,8,25.00,25.00,target
+PQWL-3E-6,PQWL,3E,6,10,4,Under 1 day,0.5,15,46.67,46.67,target
+PQWL-3E-11,PQWL,3E,11,20,0,2+ weeks,17.5,4,0.00,0.00,context
+PQWL-3E-11,PQWL,3E,11,20,1,1–2 weeks,10.5,8,0.00,0.00,context
+PQWL-3E-11,PQWL,3E,11,20,2,3–7 days,5,8,0.00,0.00,context
+PQWL-3E-11,PQWL,3E,11,20,3,1–3 days,2,12,8.33,8.33,target
+PQWL-3E-11,PQWL,3E,11,20,4,Under 1 day,0.5,18,5.56,5.56,target
+PQWL-3E-21,PQWL,3E,21,30,0,2+ weeks,17.5,1,0.00,0.00,context
+PQWL-3E-21,PQWL,3E,21,30,1,1–2 weeks,10.5,1,0.00,0.00,context
+PQWL-3E-21,PQWL,3E,21,30,2,3–7 days,5,4,25.00,25.00,context
+PQWL-3E-21,PQWL,3E,21,30,3,1–3 days,2,6,16.67,16.67,target
+PQWL-3E-21,PQWL,3E,21,30,4,Under 1 day,0.5,3,33.33,33.33,target
+PQWL-3E-51,PQWL,3E,51,80,0,2+ weeks,17.5,1,0.00,0.00,context
+PQWL-3E-51,PQWL,3E,51,80,1,1–2 weeks,10.5,1,0.00,0.00,context
+PQWL-3E-51,PQWL,3E,51,80,2,3–7 days,5,3,0.00,0.00,context
+PQWL-3E-51,PQWL,3E,51,80,3,1–3 days,2,2,0.00,0.00,target
+PQWL-3E-51,PQWL,3E,51,80,4,Under 1 day,0.5,5,0.00,0.00,target
+PQWL-SL-1,PQWL,SL,1,5,0,2+ weeks,17.5,6,66.67,66.67,context
+PQWL-SL-1,PQWL,SL,1,5,1,1–2 weeks,10.5,6,66.67,66.67,context
+PQWL-SL-1,PQWL,SL,1,5,2,3–7 days,5,10,80.00,80.00,context
+PQWL-SL-1,PQWL,SL,1,5,3,1–3 days,2,12,75.00,75.00,target
+PQWL-SL-1,PQWL,SL,1,5,4,Under 1 day,0.5,28,71.43,71.43,target
+PQWL-SL-6,PQWL,SL,6,10,0,2+ weeks,17.5,1,0.00,0.00,context
+PQWL-SL-6,PQWL,SL,6,10,1,1–2 weeks,10.5,3,66.67,66.67,context
+PQWL-SL-6,PQWL,SL,6,10,2,3–7 days,5,7,71.43,71.43,context
+PQWL-SL-6,PQWL,SL,6,10,3,1–3 days,2,9,77.78,77.78,target
+PQWL-SL-6,PQWL,SL,6,10,4,Under 1 day,0.5,27,44.44,44.44,target
+PQWL-SL-11,PQWL,SL,11,20,0,2+ weeks,17.5,13,46.15,46.15,context
+PQWL-SL-11,PQWL,SL,11,20,1,1–2 weeks,10.5,15,53.33,53.33,context
+PQWL-SL-11,PQWL,SL,11,20,2,3–7 days,5,15,46.67,46.67,context
+PQWL-SL-11,PQWL,SL,11,20,3,1–3 days,2,14,42.86,42.86,target
+PQWL-SL-11,PQWL,SL,11,20,4,Under 1 day,0.5,31,32.26,32.26,target
+PQWL-SL-21,PQWL,SL,21,30,0,2+ weeks,17.5,2,0.00,0.00,context
+PQWL-SL-21,PQWL,SL,21,30,1,1–2 weeks,10.5,2,0.00,0.00,context
+PQWL-SL-21,PQWL,SL,21,30,2,3–7 days,5,5,40.00,40.00,context
+PQWL-SL-21,PQWL,SL,21,30,3,1–3 days,2,9,22.22,22.22,target
+PQWL-SL-21,PQWL,SL,21,30,4,Under 1 day,0.5,10,20.00,20.00,target
+PQWL-SL-31,PQWL,SL,31,50,0,2+ weeks,17.5,5,0.00,0.00,context
+PQWL-SL-31,PQWL,SL,31,50,1,1–2 weeks,10.5,5,0.00,0.00,context
+PQWL-SL-31,PQWL,SL,31,50,2,3–7 days,5,9,0.00,0.00,context
+PQWL-SL-31,PQWL,SL,31,50,3,1–3 days,2,11,0.00,0.00,target
+PQWL-SL-31,PQWL,SL,31,50,4,Under 1 day,0.5,25,0.00,0.00,target
+PQWL-SL-51,PQWL,SL,51,80,0,2+ weeks,17.5,4,0.00,0.00,context
+PQWL-SL-51,PQWL,SL,51,80,1,1–2 weeks,10.5,9,55.56,55.56,context
+PQWL-SL-51,PQWL,SL,51,80,2,3–7 days,5,12,41.67,41.67,context
+PQWL-SL-51,PQWL,SL,51,80,3,1–3 days,2,27,22.22,22.22,target
+PQWL-SL-51,PQWL,SL,51,80,4,Under 1 day,0.5,25,28.00,28.00,target

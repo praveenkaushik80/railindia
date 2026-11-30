@@ -27,6 +27,9 @@
   h1, h2, h3 { letter-spacing: -0.025em; }
   .wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
   section[id] { scroll-margin-top: 90px; }
+  .traj-grid { grid-template-columns: 1.35fr 1fr; }
+  #trBoard td:first-child { white-space: nowrap; }
+  @media (max-width: 900px) { .traj-grid { grid-template-columns: 1fr; } }
 
   /* ---- header ---- */
   header.top {
@@ -181,6 +184,7 @@
         <div><b>03</b><div><strong data-i18n="ml.index.3.name">Ridge on calendar features</strong><p data-i18n="ml.index.3.desc">Machine learning on weekday, season and festival distance.</p></div></div>
         <div><b>04</b><div><strong data-i18n="ml.index.4.name">Patch retrieval</strong><p data-i18n="ml.index.4.desc">The foundation-model idea: match the last 28 days against other routes and reuse what happened next.</p></div></div>
         <div><b>05</b><div><strong data-i18n="ml.index.5.name">Logistic regression</strong><p data-i18n="ml.index.5.desc">Fitted on 5,952 measured PNRs: WL number, class, list and lead time to one probability.</p></div></div>
+        <div><b>06</b><div><strong data-i18n="ml.index.6.name">LLM zero-shot</strong><p data-i18n="ml.index.6.desc">A language model as a foundation forecaster: it reads the series as digits and continues it, untrained, on both tasks.</p></div></div>
       </div>
     </div>
   </section>
@@ -189,7 +193,7 @@
   <section id="forecast">
     <div class="sechead">
       <p class="eyebrow" data-i18n="ml.forecast.eyebrow">Demand forecasting</p>
-      <h2 data-i18n="ml.forecast.h2">Four weeks ahead, five ways.</h2>
+      <h2 data-i18n="ml.forecast.h2">Four weeks ahead, six ways.</h2>
       <p data-i18n="ml.forecast.p">
         Pick a route. Every model forecasts the same held-out weeks, and the table scores them the
         way a demand team would: mean error, scaled error against the naive baseline, and the
@@ -245,6 +249,7 @@
           <tbody></tbody>
         </table>
       </div>
+      <p class="muted" id="fcLlm" style="font-size:13px;margin:12px 0 0"></p>
     </div>
   </section>
 
@@ -343,6 +348,40 @@
         Data: <a href="https://pnrpredict.com/data/waitlist-confirmation-rates/" target="_blank" rel="noopener">PNR Predict, “Waitlist confirmation rates: WL number × class × days before chart”</a>, updated 14 November 2026, used under CC BY 4.0.
       </p>
     </div>
+
+    <div class="panel" id="trajectory">
+      <h3 style="margin:0" data-i18n="ml.traj.h3">Foundation models on the chart approach</h3>
+      <p class="muted" style="margin:6px 0 0;font-size:14px" data-i18n="ml.traj.p">
+        The same table read as time series: for every waiting list × class × WL band measured in
+        all five windows, the could-travel rate at 2+ weeks, 1–2 weeks and 3–7 days is given and
+        the 1–3 days and under-1-day readings must be forecast. Leave-one-series-out, weighted by
+        the passengers behind the target cells. MASE below 1 beats carrying the last value forward.
+      </p>
+      <div class="figs" id="trFigs"></div>
+      <div class="book-grid traj-grid" style="margin-top:14px">
+        <div style="overflow-x:auto">
+          <table id="trBoard">
+            <thead><tr>
+              <th data-i18n="ml.board.model">Model</th>
+              <th data-i18n="ml.traj.mae">MAE (pp)</th>
+              <th data-i18n="ml.board.rmse">RMSE</th>
+              <th data-i18n="ml.board.mase">MASE</th>
+              <th data-i18n="ml.traj.ci">Inside 95% CI</th>
+              <th data-i18n="ml.traj.dir">Direction right</th>
+              <th data-i18n="ml.traj.gain">vs persistence</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="muted" id="trLlm" style="font-size:13px;margin:12px 0 0"></p>
+        </div>
+        <div>
+          <label class="ctl" style="display:block"><span data-i18n="ml.traj.example">Series</span>
+            <select id="trExample"></select></label>
+          <div class="chartbox"><canvas id="trChart" height="260"></canvas></div>
+          <div class="legend" id="trLegend"></div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- -------------------------------------------------------------- method -->
@@ -369,9 +408,19 @@
       <p data-i18n-html="ml.method.p3">
         <strong>The demand forecast is simulated.</strong> Indian Railways publishes no seat-demand
         history, so the daily series is generated from the real timetable and the festival calendar.
-        The five forecasters, the rolling-origin backtest and the metrics follow the setup in
+        The six forecasters, the rolling-origin backtest and the metrics follow the setup in
         <a href="https://www.griddynamics.com/blog/ai-models-demand-forecasting-tsfm-comparison" target="_blank" rel="noopener">Grid Dynamics' TSFM comparison</a>
         and would run unchanged on a real booking feed.
+      </p>
+      <p data-i18n-html="ml.method.p5">
+        <strong>Foundation models, honestly labelled.</strong> Two things here deserve the name. The
+        language model is used zero-shot the way the LLMTime paper does it: the series is rescaled,
+        written out as integers and the model is asked to continue it, with no training and no
+        features; it is scored on the same folds as the other models and on the chart-approach
+        trajectories above. The patch-retrieval model imitates how a pretrained forecaster answers,
+        by matching the recent shape against a library of other series. Chronos, TimesFM and TTM
+        checkpoints need a Python runtime, which this app deliberately does not ship; the trajectory
+        series are exported in a shape those models accept, so the comparison can be extended offline.
       </p>
       <p data-i18n-html="ml.method.p4">
         <strong>Collecting your own data.</strong> <code>tools/collect-availability.js</code> is a
@@ -459,14 +508,39 @@ async function runForecast() {
     const d = await r.json();
     if (d.error) { $('fcStatus').textContent = t('ml.status.badRoute'); return; }
     forecastData = d;
+    llmData = null;
     const sel = $('fcModel');
     if (sel.options.length !== d.leaderboard.length) {
       sel.innerHTML = d.leaderboard.map((m) => `<option value="${m.id}">${t('ml.model.' + m.id)}</option>`).join('');
     }
     sel.value = d.best;
     renderForecast();
+    runLlmForecast(from, to, horizon);
   } catch (e) {
     $('fcStatus').textContent = t('ml.status.failed');
+  }
+}
+
+// The language model is slower (three model calls), so it joins the board when it arrives.
+let llmData = null;
+let llmSeq = 0;
+async function runLlmForecast(from, to, horizon) {
+  const seq = ++llmSeq;
+  $('fcLlm').textContent = t('ml.llm.running');
+  try {
+    const r = await fetch(`/api/forecast/llm?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&horizon=${horizon}`);
+    const d = await r.json();
+    if (seq !== llmSeq || !forecastData) return;
+    if (!d.available) { $('fcLlm').textContent = t('ml.llm.unavailable'); return; }
+    llmData = d;
+    forecastData.leaderboard = forecastData.leaderboard.filter((m) => m.id !== 'llm_zero_shot').concat([d.leaderboardRow]);
+    forecastData.alternatives.llm_zero_shot = d.forecast;
+    const sel = $('fcModel'); const keep = sel.value;
+    sel.innerHTML = forecastData.leaderboard.map((m) => `<option value="${m.id}">${t('ml.model.' + m.id)}</option>`).join('');
+    sel.value = keep;
+    renderForecast();
+  } catch (e) {
+    if (seq === llmSeq) $('fcLlm').textContent = t('ml.llm.unavailable');
   }
 }
 
@@ -536,11 +610,14 @@ function renderForecast() {
   const tb = $('fcBoard').querySelector('tbody');
   tb.innerHTML = d.leaderboard.map((m, i) => `
     <tr class="${i === 0 ? 'win' : ''}">
-      <td>${t('ml.model.' + m.id)}<span class="tag">${t('ml.family.' + m.family)}</span></td>
+      <td>${t('ml.model.' + m.id)}<span class="tag">${t('ml.family.' + m.family)}</span>${m.folds ? ' <span class="tag">' + t('ml.llm.foldsTag', { n: m.folds }) + '</span>' : ''}</td>
       <td>${fmt(m.mae, 1)}</td><td>${fmt(m.rmse, 1)}</td><td>${fmt(m.mape, 1)}%</td>
       <td>${fmt(m.mase, 2)}</td><td>${fmt(m.pinball, 1)}</td>
-      <td style="color:${m.gain > 0 ? 'var(--good)' : 'var(--muted)'}">${m.gain > 0 ? '−' : ''}${fmt(Math.abs(m.gain), 1)}%</td>
+      <td style="color:${m.gain > 0 ? 'var(--good)' : 'var(--muted)'}">${m.gain > 0 ? '−' : m.gain < 0 ? '+' : ''}${fmt(Math.abs(m.gain), 1)}%</td>
     </tr>`).join('');
+  if (llmData) {
+    $('fcLlm').textContent = t('ml.llm.done', { model: llmData.model, days: int(llmData.contextDays), folds: int(llmData.folds), gain: fmt(llmData.leaderboardRow.gain, 1) });
+  }
 }
 
 // ---- booking chance ---------------------------------------------------------
@@ -672,6 +749,72 @@ async function loadReport() {
   }).join('');
 }
 
+// ---- chart-approach trajectories ----------------------------------------------
+let trajData = null;
+const TR_COLORS = {
+  persistence: '#b9b4ac', drift: '#9b968e', pooled_shift: '#a1460b', patch_retrieval: '#1d4ed8',
+  logistic_model: '#116b3a', llm_zero_shot: '#cb181d',
+};
+
+async function loadTrajectory() {
+  $('trLlm').textContent = t('ml.llm.running');
+  try {
+    trajData = await (await fetch('/api/booking/trajectory')).json();
+    const sel = $('trExample');
+    sel.innerHTML = trajData.examples.map((e, i) => `<option value="${i}">${t('ml.list.' + e.list)} · ${t('ml.class.' + e.cls)} · WL ${e.band}</option>`).join('');
+    renderTrajectory();
+  } catch (e) {
+    $('trLlm').textContent = t('ml.status.failed');
+  }
+}
+
+function renderTrajectory() {
+  const d = trajData;
+  if (!d) return;
+  $('trFigs').innerHTML = [
+    [int(d.series), t('ml.traj.series')],
+    [int(d.targetPassengers), t('ml.traj.passengers')],
+    [t('ml.model.' + d.models[0].id), t('ml.traj.best')],
+    [fmt(d.models[0].mae, 1) + ' pp', t('ml.traj.bestMae')],
+  ].map(([v, l]) => `<div class="fig"><b>${v}</b><span>${l}</span></div>`).join('');
+  const pct = (x) => (x === null ? '—' : Math.round(x * 100) + '%');
+  $('trBoard').querySelector('tbody').innerHTML = d.models.map((m, i) => `
+    <tr class="${i === 0 ? 'win' : ''}">
+      <td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${TR_COLORS[m.id]};margin-right:6px"></i>${t('ml.model.' + m.id)}<span class="tag">${t('ml.family.' + m.family)}</span></td>
+      <td>${fmt(m.mae, 1)}</td><td>${fmt(m.rmse, 1)}</td><td>${fmt(m.mase, 2)}</td>
+      <td>${pct(m.withinCi)}</td><td>${pct(m.directionHit)}</td>
+      <td style="color:${m.gain > 0 ? 'var(--good)' : 'var(--muted)'}">${m.gain > 0 ? '−' : m.gain < 0 ? '+' : ''}${fmt(Math.abs(m.gain), 1)}%</td>
+    </tr>`).join('');
+  $('trLlm').textContent = d.llm.available
+    ? t('ml.traj.llmDone', { model: d.llm.model, n: int(d.llm.scored) })
+    : t('ml.llm.unavailable');
+
+  const e = d.examples[Number($('trExample').value) || 0];
+  const { c, w, h } = prep($('trChart'), 260);
+  const pad = { l: 40, r: 12, t: 14, b: 40 };
+  const X = (i) => pad.l + (i * (w - pad.l - pad.r)) / (e.windows.length - 1);
+  const Y = (v) => pad.t + (1 - v / 100) * (h - pad.t - pad.b);
+  c.strokeStyle = '#eceae6'; c.fillStyle = '#9b968e'; c.font = '12px system-ui'; c.lineWidth = 1;
+  for (let g = 0; g <= 4; g++) { const v = g * 25, y = Y(v); c.beginPath(); c.moveTo(pad.l, y); c.lineTo(w - pad.r, y); c.stroke(); c.fillText(v + '%', 4, y + 4); }
+  e.windows.forEach((lab, i) => { c.fillStyle = '#6b6b70'; c.fillText(t('ml.window.' + lab), X(i) - (i === e.windows.length - 1 ? 60 : i === 0 ? 0 : 28), h - pad.b + 18); });
+  // the context/target divide
+  const xs = X(2);
+  c.setLineDash([3, 4]); c.strokeStyle = '#b9b4ac'; c.beginPath(); c.moveTo(xs, pad.t); c.lineTo(xs, h - pad.b); c.stroke(); c.setLineDash([]);
+  c.fillStyle = '#9b968e'; c.fillText(t('ml.traj.given'), xs - 8 - c.measureText(t('ml.traj.given')).width, h - pad.b - 8); c.fillText(t('ml.traj.forecast'), xs + 8, h - pad.b - 8);
+  // model continuations
+  for (const [id, p] of Object.entries(e.predictions)) {
+    c.strokeStyle = TR_COLORS[id] || '#999'; c.lineWidth = id === 'persistence' ? 1 : 1.8;
+    c.beginPath(); c.moveTo(X(2), Y(e.actual[2])); p.forEach((v, i) => c.lineTo(X(3 + i), Y(v))); c.stroke();
+  }
+  // measured
+  c.strokeStyle = '#1d1d1f'; c.lineWidth = 2.4; c.beginPath();
+  e.actual.forEach((v, i) => (i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)))); c.stroke();
+  c.fillStyle = '#1d1d1f';
+  e.actual.forEach((v, i) => { c.beginPath(); c.arc(X(i), Y(v), 3.5, 0, Math.PI * 2); c.fill(); c.fillText(v + '%', X(i) - 12, Y(v) - 9); });
+  $('trLegend').innerHTML = [`<span><i style="background:#1d1d1f"></i><span>${t('ml.traj.measured')}</span></span>`]
+    .concat(Object.keys(e.predictions).map((id) => `<span><i style="background:${TR_COLORS[id]}"></i><span>${t('ml.model.' + id)}</span></span>`)).join('');
+}
+
 // ---- wiring -----------------------------------------------------------------
 const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 const plus = new Date(Date.now() + 330 * 60000 + 21 * 864e5).toISOString().slice(0, 10);
@@ -683,7 +826,8 @@ $('fcModel').addEventListener('change', renderForecast);
 $('bkRun').addEventListener('click', runBooking);
 for (const id of ['bkClass', 'bkQuota', 'bkDate', 'bkFrom', 'bkTo']) $(id).addEventListener('change', runBooking);
 $('bkWl').addEventListener('change', runBooking);
-addEventListener('resize', () => { renderForecast(); renderBooking(); });
+$('trExample').addEventListener('change', renderTrajectory);
+addEventListener('resize', () => { renderForecast(); renderBooking(); renderTrajectory(); });
 onLangChange(() => {
   document.documentElement.lang = getLang();
   const sel = $('fcModel'); const keep = sel.value;
@@ -691,12 +835,18 @@ onLangChange(() => {
     sel.innerHTML = forecastData.leaderboard.map((m) => `<option value="${m.id}">${t('ml.model.' + m.id)}</option>`).join('');
     sel.value = keep;
   }
-  renderForecast(); renderBooking(); loadReport();
+  if (trajData) {
+    const ex = $('trExample'); const keepEx = ex.value;
+    ex.innerHTML = trajData.examples.map((e, i) => `<option value="${i}">${t('ml.list.' + e.list)} · ${t('ml.class.' + e.cls)} · WL ${e.band}</option>`).join('');
+    ex.value = keepEx;
+  }
+  renderForecast(); renderBooking(); loadReport(); renderTrajectory();
 });
 
 runForecast();
 runBooking();
 loadReport();
+loadTrajectory();
 </script>
 </body>
 </html>

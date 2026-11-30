@@ -10,6 +10,7 @@ const net = require('./lib/network');
 const { handleChat } = require('./lib/chat');
 const demand = require('./lib/demand');
 const booking = require('./lib/booking');
+const tsfm = require('./lib/tsfm');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -65,20 +66,24 @@ function serveStatic(res, pathname) {
   });
 }
 
-const server = http.createServer(async (req, res) => {
+async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   const station = (param) => net.codeToIdx.get((url.searchParams.get(param) || '').toUpperCase());
 
   if (url.pathname === '/health') return send(res, 200, '{"ok":true}');
   if (url.pathname === '/api/stations') return send(res, 200, stationsBody);
 
-  // Demand forecasting: five models over the same simulated history, scored against each other.
-  if (url.pathname === '/api/forecast') {
+  // Demand forecasting: five models over the same simulated history, scored against each other,
+  // plus a language model used zero-shot as a time-series foundation model (/api/forecast/llm).
+  if (url.pathname === '/api/forecast' || url.pathname === '/api/forecast/llm') {
     const from = station('from'), to = station('to');
     if (from === undefined || to === undefined) return send(res, 404, JSON.stringify({ error: 'unknown station code' }));
     if (from === to) return send(res, 400, JSON.stringify({ error: 'starting and destination stations must be different' }));
     const horizon = Math.max(7, Math.min(56, Number(url.searchParams.get('horizon')) || demand.HORIZON));
-    return send(res, 200, JSON.stringify(demand.forecast(from, to, { horizon })));
+    if (url.pathname === '/api/forecast') return send(res, 200, JSON.stringify(demand.forecast(from, to, { horizon })));
+    if (!tsfm.llmAvailable()) return send(res, 503, JSON.stringify({ available: false, error: 'language model not configured' }));
+    try { return send(res, 200, JSON.stringify(await tsfm.llmForecast(from, to, { horizon }))); }
+    catch (e) { return send(res, 502, JSON.stringify({ available: false, error: e.message })); }
   }
 
   // Will a waitlisted booking clear? Logistic regression, plus its own test report.
@@ -94,6 +99,11 @@ const server = http.createServer(async (req, res) => {
     return send(res, out.error ? 400 : 200, JSON.stringify(out));
   }
   if (url.pathname === '/api/booking/report') return send(res, 200, JSON.stringify(booking.report()));
+  // Chart-approach trajectories from the PNR Predict table: six forecasters, leave-one-series-out.
+  if (url.pathname === '/api/booking/trajectory') {
+    const withLlm = url.searchParams.get('llm') !== '0';
+    return send(res, 200, JSON.stringify(await tsfm.trajectoryReport({ withLlm })));
+  }
 
   if (url.pathname === '/api/times') {
     const from = station('from');
@@ -126,8 +136,20 @@ const server = http.createServer(async (req, res) => {
   }
 
   return serveStatic(res, url.pathname);
+}
+
+const server = http.createServer((req, res) => {
+  handle(req, res).catch((e) => {
+    console.error(`${req.method} ${req.url} failed:`, e);
+    if (!res.headersSent) send(res, 500, JSON.stringify({ error: 'internal error' }));
+    else res.end();
+  });
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`listening on :${PORT} — ${net.stations.length} stations, ${net.trains.length} trains`);
-});
+if (require.main === module) {
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`listening on :${PORT} — ${net.stations.length} stations, ${net.trains.length} trains`);
+  });
+}
+
+module.exports = { server, handle };

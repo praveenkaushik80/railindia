@@ -61,3 +61,19 @@
   fitted with two binomial logistic regressions, cross-validated against the cells themselves. The
   page shows the measured cell next to the fitted estimate, and `tools/collect-availability.js`
   plus `tools/build-training-set.js` scaffold a longitudinal collector for your own data.
+- [x] **Audit with tests.** `npm test` runs 35 checks with Node's own runner (no dependencies):
+  timetable helpers, forecasters, booking model, foundation-model benchmark, every HTTP endpoint
+  including its error paths, English/Hindi parity and the data tools on fixtures. Fixes found on
+  the way: an unknown waiting-list quota was silently treated as GNWL (now a 400), models that
+  were worse than the baseline showed their gap without a sign (now `+x%`), unhandled errors
+  inside a request could leave it hanging (now a 500), the server could not be imported without
+  listening (now it listens only when run directly), the observations directory of the collector
+  tools was not configurable (now `OBSERVATIONS_DIR`), and the chat model id was hard-coded
+  (now `RAILINDIA_CHAT_MODEL`; the catalog lists the default as retired).
+- [x] **Time-series foundation models on the PNR Predict data.** `lib/tsfm.js` adds the LLMTime
+  zero-shot forecaster (the platform language model continuing the series as digits, scored on
+  the same folds as the leaderboard, `/api/forecast/llm`) and a chart-approach trajectory
+  benchmark on the PNR Predict table (59 series, six forecasters leave-one-series-out, with
+  inside-CI and direction scores, `/api/booking/trajectory`), shown in a new panel on `/insights`
+  with a per-series chart. `tools/export-trajectories.js` writes the same split as CSV for
+  Chronos/TimesFM/TTM runs offline. English and Hindi.

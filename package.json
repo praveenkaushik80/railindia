@@ -9,6 +9,8 @@
   },
   "scripts": {
     "start": "node server.js",
-    "build-data": "mkdir -p raw && curl -fsSL -o raw/indian-railways.zip https://raw.githubusercontent.com/reclaimchennai/India_GTFS/main/india/indian-railways.zip && unzip -o -q raw/indian-railways.zip -d raw/indian-railways && node scripts/build-network.js raw/indian-railways"
+    "build-data": "mkdir -p raw && curl -fsSL -o raw/indian-railways.zip https://raw.githubusercontent.com/reclaimchennai/India_GTFS/main/india/indian-railways.zip && unzip -o -q raw/indian-railways.zip -d raw/indian-railways && node scripts/build-network.js raw/indian-railways",
+    "test": "node --test 'test/*.test.js'",
+    "test:offline": "SKIP_LLM_TESTS=1 node --test 'test/*.test.js'"
   }
 }

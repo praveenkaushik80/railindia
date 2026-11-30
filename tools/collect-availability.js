@@ -20,7 +20,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const OBS_DIR = path.join(ROOT, 'data', 'observations');
+const OBS_DIR = process.env.OBSERVATIONS_DIR || path.join(ROOT, 'data', 'observations');
 const WATCHLIST = path.join(ROOT, 'data', 'watchlist.json');
 
 // Readings are taken once inside each of these windows before departure, matching the time
