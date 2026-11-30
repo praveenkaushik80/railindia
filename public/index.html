@@ -88,18 +88,88 @@
   .notes { border-top: 1px solid var(--line); padding: 44px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px; }
   .notes h3 { font-size: 15px; margin: 0 0 8px; }
   .notes p { margin: 0; font-size: 14px; color: var(--muted); }
+
+  /* FAQ */
+  .faq { border-top: 1px solid var(--line); padding: 48px 0; display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 40px; align-items: start; }
+  .faq h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.02em; margin: 10px 0 10px; }
+  .faq .intro { color: var(--muted); font-size: 15px; margin: 0; }
+  .faq .list { border-top: 1px solid var(--line); }
+  .faq details { border-bottom: 1px solid var(--line); }
+  .faq summary {
+    cursor: pointer; list-style: none; padding: 16px 40px 16px 0; position: relative;
+    font-weight: 600; font-size: 16px;
+  }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after {
+    content: "+"; position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    font-size: 20px; font-weight: 400; color: var(--muted); line-height: 1;
+  }
+  .faq details[open] summary { color: var(--accent); }
+  .faq details[open] summary::after { content: "−"; color: var(--accent); }
+  .faq summary:hover { color: var(--accent); }
+  .faq .answer { padding: 0 8px 18px 0; margin: 0; color: #3c3c40; font-size: 15px; }
+  .faq .answer + .answer { padding-top: 0; }
+  .faq .answer a { color: var(--accent); }
+  .faq details:last-child { border-bottom: none; }
+
   .closing { text-align: center; padding: 56px 0 24px; border-top: 1px solid var(--line); }
   .closing h2 { font-size: clamp(26px, 4vw, 38px); letter-spacing: -0.02em; margin: 0 0 10px; }
   .closing p { color: var(--muted); margin: 0 0 22px; }
-  footer { padding: 28px 0 44px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
-  footer a { color: var(--muted); }
+
+  /* Footer */
+  footer { border-top: 1px solid var(--line); padding: 40px 0 48px; margin-top: 32px; }
+  .foot-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .foot-brand .mark { font-size: 17px; }
+  .foot-brand p { font-size: 14px; color: var(--muted); margin: 12px 0 0; max-width: 34ch; }
+  .foot-col h3 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg); margin: 4px 0 12px; }
+  .foot-col ul { list-style: none; margin: 0; padding: 0; }
+  .foot-col li { margin-bottom: 9px; }
+  .foot-col a { font-size: 14px; color: var(--muted); text-decoration: none; }
+  .foot-col a:hover { color: var(--accent); }
+  .foot-bottom {
+    display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
+    border-top: 1px solid var(--line); margin-top: 32px; padding-top: 18px;
+    font-size: 13px; color: var(--muted);
+  }
+  .foot-bottom a { color: var(--muted); }
 
   @media (max-width: 860px) {
     .hero, .feature { grid-template-columns: 1fr; gap: 26px; padding-block: 32px; }
     .feature:nth-child(even) .copy { order: 0; }
     .stats { grid-template-columns: repeat(2, 1fr); }
     .top nav a:not(.btn) { display: none; }
+    .faq { grid-template-columns: 1fr; gap: 18px; padding-block: 36px; }
+    .foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+    .foot-brand { grid-column: 1 / -1; }
   }
+
+  @media (max-width: 560px) {
+    .wrap { width: min(1120px, 100% - 28px); }
+    .top { padding: 14px 0; gap: 10px; }
+    .mark { font-size: 17px; }
+    .top nav { gap: 10px; }
+    .btn { padding: 10px 16px; font-size: 14px; }
+    .hero { padding-top: 20px; gap: 22px; }
+    .lede { font-size: 16.5px; }
+    .cta .btn { flex: 1 1 100%; text-align: center; }
+    .cta .hint { flex: 1 1 100%; }
+    .stats { grid-template-columns: 1fr 1fr; margin: 32px 0; }
+    .stats div { padding: 14px 16px; }
+    .stats b { font-size: 22px; }
+    .feature { padding-block: 30px; }
+    .feature .copy > .btn { display: block; text-align: center; }
+    .asks a { font-size: 12.5px; }
+    .notes { padding: 32px 0; gap: 22px; }
+    .closing { padding: 40px 0 20px; }
+    .closing .btn { display: block; }
+    .foot-grid { grid-template-columns: 1fr; gap: 22px; }
+    .faq summary { font-size: 15.5px; padding-right: 32px; }
+    .foot-bottom { gap: 6px 14px; }
+    .foot-bottom span { margin-left: 0 !important; }
+    figure.shot figcaption { font-size: 12.5px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
@@ -111,6 +181,7 @@
       <a href="#map">The map</a>
       <a href="#planner">Journeys</a>
       <a href="#assistant">Assistant</a>
+      <a href="#faq">FAQ</a>
       <a class="btn primary" href="/map">Open the map</a>
     </nav>
   </header>
@@ -250,6 +321,81 @@
     </div>
   </section>
 
+  <section class="faq" id="faq">
+    <div>
+      <span class="tag">FAQ</span>
+      <h2>Questions people ask</h2>
+      <p class="intro">
+        What the map can tell you, what it can't, and where the numbers come from.
+      </p>
+    </div>
+    <div class="list">
+      <details open>
+        <summary>Are these times accurate enough to plan a trip?</summary>
+        <p class="answer">
+          The coloured map is an estimate. It takes the fastest scheduled ride between stops and adds
+          30 minutes for each change, but it does not wait for real connections or check which days a
+          train runs — so a far-away dot may be optimistic. The journey planner is the strict one: give
+          it a destination and a date and it uses only trains running on those days, waits for each
+          departure and keeps a 30-minute minimum change. Always confirm on IRCTC or NTES before you book.
+        </p>
+      </details>
+      <details>
+        <summary>How current is the timetable?</summary>
+        <p class="answer">
+          It comes from a community GTFS feed of Indian Railways<span id="faqFeed"></span>, rebuilt into
+          a compact network file that the server keeps in memory. Special trains whose calendar has
+          already ended are dropped. The feed is not official and does miss some services — Vande Bharat
+          22439 New Delhi–Katra, for example — so treat a missing train as a gap in the data, not proof
+          that it doesn't run.
+        </p>
+      </details>
+      <details>
+        <summary>What do the colours mean?</summary>
+        <p class="answer">
+          Each band is a travel time from your chosen station: deep purple within the first hour,
+          pink and orange through two to eight hours, teal and blue out to 36 hours and beyond. The
+          slider at the side cuts the map down to the time you actually have, so you can see exactly
+          where a long weekend or an overnight train can take you.
+        </p>
+      </details>
+      <details>
+        <summary>Can I book tickets here?</summary>
+        <p class="answer">
+          No. RailIndia only reads a timetable; it has no fares, no seat availability and no payments.
+          Every train in the planner links to IRCTC's search page with a "Copy details" button for the
+          train number, station codes and date, because IRCTC can't be pre-filled from a link.
+          EMU, MEMU and DEMU locals aren't reserved at all — buy those at the station or in the RailOne app.
+        </p>
+      </details>
+      <details>
+        <summary>Do I need an API key for the assistant?</summary>
+        <p class="answer">
+          No. The assistant runs on the site's own AI, server-side, so there is nothing to sign up for.
+          It answers only from the timetable through four lookups — find stations, direct trains,
+          fastest journey, reachable within — and you can watch each one run. If the feed has no answer,
+          it says so rather than inventing a train.
+        </p>
+      </details>
+      <details>
+        <summary>Is anything stored about me?</summary>
+        <p class="answer">
+          There are no accounts and no tracking of your searches. The chat history lives in your browser
+          tab only and disappears when you close it; the server keeps nothing between requests. Links you
+          share carry just the station codes and date in the address.
+        </p>
+      </details>
+      <details>
+        <summary>Does it work on a phone?</summary>
+        <p class="answer">
+          Yes. The map, the planner and the assistant all work in a mobile browser. Tap a station to
+          start from it and long-press one to set it as the destination; the panels stack above the map
+          so you can scroll through the legs of a journey one-handed.
+        </p>
+      </details>
+    </div>
+  </section>
+
   <section class="closing">
     <h2>Pick a station. See the country shrink.</h2>
     <p>The whole network, recoloured in a second.</p>
@@ -257,11 +403,49 @@
   </section>
 
   <footer>
-    <span>RailIndia</span>
-    <a href="/map">Map</a>
-    <a href="/map?chat=1">Assistant</a>
-    <a href="/health">Status</a>
-    <span style="margin-left:auto">Timetable data © its contributors · Basemap © Esri</span>
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="mark" href="/"><img src="/favicon.png" alt=""> RailIndia</a>
+        <p>
+          A travel-time map of the Indian Railways network, built from an open timetable feed.
+          Free to use, no account, nothing stored about you.
+        </p>
+      </div>
+      <div class="foot-col">
+        <h3>Explore</h3>
+        <ul>
+          <li><a href="/map">The map</a></li>
+          <li><a href="/map#NDLS/MMCT">Journey planner</a></li>
+          <li><a href="/map?chat=1">Ask RailIndia</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h3>Data</h3>
+        <ul>
+          <li><a href="https://github.com/Neo2308/indianrailways-gtfs" target="_blank" rel="noopener">GTFS feed source</a></li>
+          <li><a href="https://github.com/reclaimchennai/India_GTFS" target="_blank" rel="noopener">India_GTFS package</a></li>
+          <li><a href="https://enquiry.indianrail.gov.in/ntes/" target="_blank" rel="noopener">Live running (NTES)</a></li>
+          <li><a href="https://www.irctc.co.in/nget/train-search" target="_blank" rel="noopener">Book on IRCTC</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h3>Contact</h3>
+        <!-- Replace these placeholder contact links with your own address and handles. -->
+        <ul>
+          <li><a href="mailto:hello@railindia.example">hello@railindia.example</a></li>
+          <li><a href="mailto:hello@railindia.example?subject=RailIndia%20bug%20report">Report a problem</a></li>
+          <li><a href="mailto:hello@railindia.example?subject=Missing%20or%20wrong%20train">Timetable correction</a></li>
+          <li><a href="/health">Service status</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year">2026</span> RailIndia</span>
+      <span>Timetable data © its contributors</span>
+      <span>Basemap © Esri · Map rendering by Leaflet</span>
+      <span style="margin-left:auto">Not affiliated with Indian Railways or IRCTC.</span>
+    </div>
   </footer>
 </div>
 
@@ -278,9 +462,12 @@
       const version = meta.feedVersion;
       if (version) {
         document.getElementById('feedDate').textContent = `, feed of ${version.slice(0, 10)}`;
+        document.getElementById('faqFeed').textContent = ` (the build on this site is the ${version.slice(0, 10)} feed)`;
       }
     })
     .catch(() => { /* the static numbers stay */ });
+
+  document.getElementById('year').textContent = new Date().getFullYear();
 </script>
 </body>
 </html>

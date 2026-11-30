@@ -31,3 +31,8 @@
 - [x] **Landing page.** `/` introduces the map, journey planner and assistant with real
   screenshots of the running app, live station and train counts from `/api/stations`, the colour
   scale, data notes and links into `/map`, `/map?chat=1` and example questions.
+- [x] **FAQ and footer.** The landing page answers the common questions (accuracy, feed age,
+  colours, booking, no API key, privacy, phone use) in an expandable list, and ends in a footer
+  with explore, data-source and contact links (contact addresses are placeholders to replace).
+  Checked at 390px and 1280px.
+
