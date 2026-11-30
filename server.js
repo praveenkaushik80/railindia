@@ -87,9 +87,9 @@ const server = http.createServer(async (req, res) => {
       from: url.searchParams.get('from'), to: url.searchParams.get('to'),
       date: url.searchParams.get('date'),
       cls: (url.searchParams.get('class') || 'SL').toUpperCase(),
-      quota: (url.searchParams.get('quota') || 'GN').toUpperCase(),
+      quota: (url.searchParams.get('quota') || 'GNWL').toUpperCase(),
       waitlist: Number(url.searchParams.get('waitlist')) || 20,
-      type: url.searchParams.get('type') || 'express',
+      days: url.searchParams.get('days'),
     });
     return send(res, out.error ? 400 : 200, JSON.stringify(out));
   }

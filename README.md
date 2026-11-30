@@ -111,14 +111,26 @@ pinball loss, following the benchmark setup in the Grid Dynamics TSFM comparison
 model supplies the 80% band drawn on the chart.
 
 **Booking confirmation** (`lib/booking.js`, `GET /api/booking?...`, `GET /api/booking/report`).
-A logistic regression trained in-process on standardised features — lead time, waitlist
-position, waitlist per remaining day, class, quota, how crowded the date is, festival pull,
-weekend, and how many trains actually run the route that day. It returns a probability, the
-features that moved it, the waitlist position where the answer flips, and the probability curve
-across positions. `/api/booking/report` returns the held-out classification report: ROC AUC,
-accuracy, log loss, Brier score, the confusion matrix, a calibration table and the largest
-weights.
+Fitted on measured outcomes, not guesses: PNR Predict's public dataset of 5,952 waitlisted
+passengers on 2,824 waitlists across 1,379 trains, each PNR read before the chart was prepared
+and again after it (CC BY 4.0, cached as `data/waitlist-confirmation-rates.csv`). Its 559 usable
+cells — waiting list × class × time window × WL band, with passenger counts for confirmed, RAC
+and still waitlisted — are fitted with two binomial logistic regressions by IRLS: one for
+travelling at all (CNF or RAC), one for a berth of your own. The fit answers at any WL number
+and lead time, where the published table has steps and hides thin cells, and it is scored by
+four-fold cross-validation over the cells: ROC AUC 0.78, 18% less uncertainty than the overall
+average rate, Brier 0.19, and a mean distance of 7.8 percentage points from the cells with
+enough passengers to publish. `/api/booking` also returns the measured cell the ticket falls in,
+so the smooth estimate always sits beside the raw evidence.
 
-The timetable behind both is real. Seat demand and PNR outcomes are not published, so those are
-simulated from the timetable and the festival calendar; the page says so, and the algorithms,
-backtest and metrics would run unchanged on a real booking feed.
+**Building your own dataset.** `tools/collect-availability.js` polls a watchlist of departures at
+T-30, T-15, T-7, T-3, T-1 and on the day, appending each reading to JSONL, and
+`tools/build-training-set.js` joins the pre-chart readings to the post-chart status into the same
+cell schema, so either model can be refitted on data you own. Point `fetchAvailability` at an
+IRCTC availability source and respect its terms. For yearly volumes, such as how many waitlisted
+tickets are auto-cancelled, Ministry of Railways answers in Parliament and RTI replies are the
+primary official sources.
+
+The booking model runs on measured data. Seat demand is not published anywhere, so the forecasting
+series is simulated from the real timetable and the festival calendar; the page says which is
+which, and the forecasting algorithms, backtest and metrics would run unchanged on a real feed.

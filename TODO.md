@@ -56,3 +56,8 @@
   Grid Dynamics TSFM comparison; plus a logistic-regression model that turns a waitlist number
   into a chance of confirmation, with its contributions, its break-even position and a held-out
   classification report. English and Hindi, checked at 390px and 1440px.
+- [x] **The booking model now runs on measured data.** PNR Predict's public waitlist-confirmation
+  dataset (5,952 PNRs read before and after chart preparation, CC BY 4.0) is cached in `data/` and
+  fitted with two binomial logistic regressions, cross-validated against the cells themselves. The
+  page shows the measured cell next to the fitted estimate, and `tools/collect-availability.js`
+  plus `tools/build-training-set.js` scaffold a longitudinal collector for your own data.

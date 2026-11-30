@@ -109,6 +109,14 @@
   .pill.borderline { background: #fdf3e0; color: #8a5a06; }
   .pill.unlikely { background: #fdeaea; color: var(--bad); }
 
+  .observed { margin-top: 18px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 12px; background: #fbf9f6; font-size: 14px; }
+  .observed b { font-size: 20px; letter-spacing: -.02em; }
+  .observed span { color: var(--muted); }
+  .timeline { margin-top: 8px; }
+  .timeline div { display: grid; grid-template-columns: 110px 1fr 46px; align-items: center; gap: 10px; padding: 5px 0; font-size: 13px; }
+  .timeline .t { position: relative; height: 8px; background: #f1efeb; border-radius: 5px; }
+  .timeline .t i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: #1d4ed8; }
+  .timeline b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
   .note { margin-top: 28px; padding: 18px 20px; border-left: 3px solid var(--warm); background: #fff6f3; border-radius: 0 12px 12px 0; font-size: 14px; color: #4a3f3b; }
   .note a { color: var(--accent); }
 
@@ -172,7 +180,7 @@
         <div><b>02</b><div><strong data-i18n="ml.index.2.name">Theta and Holt-Winters</strong><p data-i18n="ml.index.2.desc">Classical statistics: trend, weekly shape, exponential smoothing.</p></div></div>
         <div><b>03</b><div><strong data-i18n="ml.index.3.name">Ridge on calendar features</strong><p data-i18n="ml.index.3.desc">Machine learning on weekday, season and festival distance.</p></div></div>
         <div><b>04</b><div><strong data-i18n="ml.index.4.name">Patch retrieval</strong><p data-i18n="ml.index.4.desc">The foundation-model idea: match the last 28 days against other routes and reuse what happened next.</p></div></div>
-        <div><b>05</b><div><strong data-i18n="ml.index.5.name">Logistic regression</strong><p data-i18n="ml.index.5.desc">Waitlist position, class, quota and lead time turned into one probability.</p></div></div>
+        <div><b>05</b><div><strong data-i18n="ml.index.5.name">Logistic regression</strong><p data-i18n="ml.index.5.desc">Fitted on 5,952 measured PNRs: WL number, class, list and lead time to one probability.</p></div></div>
       </div>
     </div>
   </section>
@@ -244,41 +252,44 @@
   <section id="booking" style="margin-top:70px">
     <div class="sechead">
       <p class="eyebrow" data-i18n="ml.booking.eyebrow">Will it confirm?</p>
-      <h2 data-i18n="ml.booking.h2">A waitlist number, turned into a probability.</h2>
+      <h2 data-i18n="ml.booking.h2">A waitlist number, read against 5,952 measured tickets.</h2>
       <p data-i18n="ml.booking.p">
-        WL 46 in sleeper class, three weeks out, on a route with fourteen daily trains is a very
-        different ticket from WL 46 the day before Diwali. The classifier weighs lead time, class,
-        quota, how crowded the date is and how much service the route has, then says how likely the
-        seat is — and which of those pushed the answer.
+        This model is fitted on real outcomes: PNR Predict followed 5,952 waitlisted passengers on
+        2,824 waitlists across 1,379 trains, reading each PNR before the chart was prepared and
+        again after it. The published table stops at its bands and hides thin cells, so the same
+        counts are fitted here as two logistic regressions — one for travelling at all, one for a
+        berth of your own — which answer at any WL number, class, list and lead time.
       </p>
     </div>
 
     <div class="panel">
       <div class="controls">
-        <label class="ctl"><span data-i18n="ml.field.from">From</span>
-          <input id="bkFrom" type="search" list="stationList" value="NDLS" autocomplete="off"></label>
-        <label class="ctl"><span data-i18n="ml.field.to">To</span>
-          <input id="bkTo" type="search" list="stationList" value="MMCT" autocomplete="off"></label>
-        <label class="ctl"><span data-i18n="ml.field.date">Travel date</span>
-          <input id="bkDate" type="date"></label>
         <label class="ctl"><span data-i18n="ml.field.class">Class</span>
           <select id="bkClass">
             <option value="SL" data-i18n="ml.class.SL">Sleeper (SL)</option>
             <option value="3A" data-i18n="ml.class.3A">AC 3-tier (3A)</option>
+            <option value="3E" data-i18n="ml.class.3E">AC 3 Economy (3E)</option>
             <option value="2A" data-i18n="ml.class.2A">AC 2-tier (2A)</option>
             <option value="1A" data-i18n="ml.class.1A">First AC (1A)</option>
             <option value="CC" data-i18n="ml.class.CC">Chair car (CC)</option>
             <option value="2S" data-i18n="ml.class.2S">Second sitting (2S)</option>
           </select></label>
-        <label class="ctl"><span data-i18n="ml.field.quota">Quota</span>
+        <label class="ctl"><span data-i18n="ml.field.list">Waiting list</span>
           <select id="bkQuota">
-            <option value="GN" data-i18n="ml.quota.GN">General</option>
-            <option value="TQ" data-i18n="ml.quota.TQ">Tatkal</option>
-            <option value="LD" data-i18n="ml.quota.LD">Ladies</option>
-            <option value="SS" data-i18n="ml.quota.SS">Senior citizen</option>
+            <option value="GNWL" data-i18n="ml.list.GNWL">General (GNWL)</option>
+            <option value="RLWL" data-i18n="ml.list.RLWL">Remote location (RLWL)</option>
+            <option value="PQWL" data-i18n="ml.list.PQWL">Pooled quota (PQWL)</option>
+            <option value="TQWL" data-i18n="ml.list.TQWL">Tatkal (TQWL)</option>
+            <option value="RQWL" data-i18n="ml.list.RQWL">Roadside quota (RQWL)</option>
           </select></label>
-        <label class="ctl"><span data-i18n="ml.field.waitlist">Waitlist number</span>
-          <input id="bkWl" type="number" min="1" max="300" value="46"></label>
+        <label class="ctl"><span data-i18n="ml.field.waitlist">Current WL number</span>
+          <input id="bkWl" type="number" min="1" max="300" value="22"></label>
+        <label class="ctl"><span data-i18n="ml.field.date">Travel date</span>
+          <input id="bkDate" type="date"></label>
+        <label class="ctl"><span data-i18n="ml.field.from">From <small class="muted">optional</small></span>
+          <input id="bkFrom" type="search" list="stationList" value="NDLS" autocomplete="off"></label>
+        <label class="ctl"><span data-i18n="ml.field.to">To <small class="muted">optional</small></span>
+          <input id="bkTo" type="search" list="stationList" value="MMCT" autocomplete="off"></label>
         <button class="btn primary" id="bkRun" data-i18n="ml.booking.run">Check the chance</button>
       </div>
       <p class="status" id="bkStatus"></p>
@@ -291,65 +302,91 @@
               <h3 id="bkPct">—</h3>
               <span class="pill" id="bkBand"></span>
               <p id="bkLine" style="margin-top:10px"></p>
+              <p id="bkBerth" style="margin-top:6px;font-size:14px"></p>
             </div>
           </div>
+          <div id="bkObserved" class="observed"></div>
           <div class="bars" id="bkBars"></div>
         </div>
         <div>
           <h3 style="margin:0 0 4px;font-size:17px" data-i18n="ml.booking.curve.h3">Chance by waitlist position</h3>
-          <p class="muted" style="margin:0;font-size:14px" data-i18n="ml.booking.curve.p">Everything else held fixed, this is where the answer flips.</p>
-          <div class="chartbox"><canvas id="bkCurve" height="300"></canvas></div>
+          <p class="muted" style="margin:0;font-size:14px" data-i18n="ml.booking.curve.p">Same class, same list, same lead time — only the number changes.</p>
+          <div class="chartbox"><canvas id="bkCurve" height="260"></canvas></div>
+          <div class="legend">
+            <span><i style="background:#1d4ed8"></i><span data-i18n="ml.legend.could">Could travel (CNF or RAC)</span></span>
+            <span><i style="background:#116b3a"></i><span data-i18n="ml.legend.berth">Confirmed berth</span></span>
+          </div>
+          <h3 style="margin:18px 0 4px;font-size:17px" data-i18n="ml.booking.time.h3">What the clock does to it</h3>
+          <div id="bkTime" class="timeline"></div>
         </div>
       </div>
     </div>
 
     <div class="panel">
-      <h3 style="margin:0" data-i18n="ml.report.h3">How the classifier scores on held-out bookings</h3>
+      <h3 style="margin:0" data-i18n="ml.report.h3">How the fit scores against the measured outcomes</h3>
       <p class="muted" style="margin:6px 0 0;font-size:14px" data-i18n="ml.report.p">
-        A quarter of the generated bookings are kept back from training. These are its results on them.
+        Four-fold cross-validation over the published cells: every cell is scored by a fit that
+        never saw it, weighted by the passengers behind it.
       </p>
       <div class="figs" id="bkFigs"></div>
       <div style="overflow-x:auto">
         <table id="bkWeights">
           <thead><tr>
             <th data-i18n="ml.report.feature">Feature</th>
-            <th data-i18n="ml.report.weight">Weight</th>
+            <th data-i18n="ml.report.weight">Log-odds weight</th>
             <th data-i18n="ml.report.pull">Pull on the answer</th>
           </tr></thead>
           <tbody></tbody>
         </table>
       </div>
+      <p class="muted" style="font-size:13px;margin-top:14px" data-i18n-html="ml.report.credit">
+        Data: <a href="https://pnrpredict.com/data/waitlist-confirmation-rates/" target="_blank" rel="noopener">PNR Predict, “Waitlist confirmation rates: WL number × class × days before chart”</a>, updated 14 November 2026, used under CC BY 4.0.
+      </p>
     </div>
   </section>
 
   <!-- -------------------------------------------------------------- method -->
   <section id="method" style="margin-top:70px">
     <div class="sechead">
-      <p class="eyebrow" data-i18n="ml.method.eyebrow">Method, and what is real</p>
-      <h2 data-i18n="ml.method.h2">Real algorithms, simulated demand.</h2>
+      <p class="eyebrow" data-i18n="ml.method.eyebrow">Method, and where the numbers come from</p>
+      <h2 data-i18n="ml.method.h2">One model measured, one simulated.</h2>
     </div>
     <div class="panel">
-      <p data-i18n="ml.method.p1">
-        The timetable is real: 8,541 stations and 9,795 trains from the public GTFS feed, including
-        how many trains actually link the two stations you chose. Seat demand and booking outcomes
-        are not published by Indian Railways, so both are simulated from that timetable, shaped by
-        weekday, season and the festival calendar.
+      <p data-i18n-html="ml.method.p1">
+        <strong>The booking model is fitted on real outcomes.</strong> PNR Predict read 5,952
+        waitlisted PNRs before the chart was prepared and again after it, and publishes the counts
+        as a table of waiting list × class × time window × WL band
+        (<a href="https://pnrpredict.com/data/waitlist-confirmation-rates/" target="_blank" rel="noopener">source</a>, CC BY 4.0,
+        cached here as <code>data/waitlist-confirmation-rates.csv</code>). Two binomial logistic
+        regressions are fitted straight onto those counts, so the answer is continuous where the
+        published table has steps, and every cell is cross-validated against outcomes it never saw.
       </p>
       <p data-i18n="ml.method.p2">
-        Everything after the data is ordinary machine learning and would run unchanged on a real
-        booking feed: the five forecasters, the rolling-origin backtest, the error metrics, the
-        logistic regression with its standardised features, and the held-out classification report.
+        The route and date you type are context, not model inputs. That dataset carries no train
+        number or route, and it was collected across the Diwali peak, when fewer people cancel, so
+        quieter months should clear a little more easily than these numbers suggest.
       </p>
       <p data-i18n-html="ml.method.p3">
-        The benchmark follows the setup Grid Dynamics used to compare time-series foundation models
-        with classical forecasting — same metric family, same baseline-relative reading — in
-        <a href="https://www.griddynamics.com/blog/ai-models-demand-forecasting-tsfm-comparison" target="_blank" rel="noopener">their TSFM comparison</a>.
-        The patch-retrieval model here is a small, honest stand-in for TimesFM or Chronos: no
-        pretrained weights, just nearest-neighbour matching over other routes.
+        <strong>The demand forecast is simulated.</strong> Indian Railways publishes no seat-demand
+        history, so the daily series is generated from the real timetable and the festival calendar.
+        The five forecasters, the rolling-origin backtest and the metrics follow the setup in
+        <a href="https://www.griddynamics.com/blog/ai-models-demand-forecasting-tsfm-comparison" target="_blank" rel="noopener">Grid Dynamics' TSFM comparison</a>
+        and would run unchanged on a real booking feed.
+      </p>
+      <p data-i18n-html="ml.method.p4">
+        <strong>Collecting your own data.</strong> <code>tools/collect-availability.js</code> is a
+        longitudinal collector: it polls seat availability and waitlist position for a watchlist of
+        trains at fixed points before departure (T-30, T-15, T-7, T-3, T-1 and the day of travel),
+        appends every reading to JSONL, and <code>tools/build-training-set.js</code> joins the
+        pre-chart readings to the post-chart status into the same cell schema used above, so either
+        model can be refitted on data you own. Plug in an IRCTC availability source and respect its
+        terms. For yearly volumes — how many waitlisted tickets are auto-cancelled, for instance —
+        Ministry of Railways answers in Parliament and RTI replies are the primary official sources.
       </p>
       <div class="note">
-        <strong data-i18n="ml.method.note.h">Do not book on these numbers.</strong>
-        <span data-i18n="ml.method.note.p">They demonstrate the modelling pipeline, not live availability. Check IRCTC for a real PNR position.</span>
+        <strong data-i18n="ml.method.note.h">Do not book on these numbers alone.</strong>
+        <span data-i18n="ml.method.note.p">They are averages across many trains; your own train can
+        differ a lot. Check the live PNR position before you decide.</span>
       </div>
     </div>
   </section>
@@ -511,14 +548,14 @@ let bookingData = null;
 
 async function runBooking() {
   const q = new URLSearchParams({
+    class: $('bkClass').value, quota: $('bkQuota').value,
+    waitlist: $('bkWl').value || '20', date: $('bkDate').value,
     from: $('bkFrom').value.trim().toUpperCase(), to: $('bkTo').value.trim().toUpperCase(),
-    date: $('bkDate').value, class: $('bkClass').value, quota: $('bkQuota').value,
-    waitlist: $('bkWl').value || '20',
   });
   $('bkStatus').textContent = t('ml.status.running');
   try {
     const d = await (await fetch('/api/booking?' + q)).json();
-    if (d.error) { $('bkStatus').textContent = t('ml.status.badRoute'); return; }
+    if (d.error) { $('bkStatus').textContent = d.error; return; }
     bookingData = d;
     renderBooking();
   } catch (e) { $('bkStatus').textContent = t('ml.status.failed'); }
@@ -534,9 +571,19 @@ function renderBooking() {
   pill.className = 'pill ' + d.band;
   pill.textContent = t('ml.band.' + d.band);
   $('bkLine').textContent = t('ml.booking.line', {
-    wl: int(d.waitlist), cls: d.cls, days: int(d.leadDays),
-    trains: int(d.directTrains), breakeven: d.breakeven === null ? '300+' : int(d.breakeven),
-  }) + (d.festival ? ' ' + t('ml.booking.festival', { name: d.festival }) : '');
+    wl: int(d.waitlist), cls: d.cls, list: d.quota, window: t('ml.window.' + d.window),
+    breakeven: d.breakeven === null ? '300+' : int(d.breakeven),
+  });
+  $('bkBerth').textContent = d.hasRac
+    ? t('ml.booking.berth', { n: int(Math.round(d.berthProbability * 100)) })
+    : t('ml.booking.noRac');
+
+  // the published cell this ticket falls in
+  const o = d.observed;
+  $('bkObserved').innerHTML = o && o.enough
+    ? `<b>${t('ml.observed.pct', { n: int(o.couldTravelPct) })}</b> ` +
+      `<span>${t('ml.observed.detail', { n: int(o.passengers), wl: o.band, window: t('ml.window.' + o.window), low: int(o.ci[0]), high: int(o.ci[1]) })}</span>`
+    : `<span>${t('ml.observed.thin')}</span>`;
 
   // dial
   const { c } = prep($('bkDial'), 168);
@@ -547,6 +594,10 @@ function renderBooking() {
   const colour = d.probability >= 0.55 ? '#116b3a' : d.probability >= 0.3 ? '#c27608' : '#a1151f';
   c.strokeStyle = colour;
   c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * d.probability); c.stroke();
+  if (d.hasRac) {
+    c.lineWidth = 6; c.strokeStyle = 'rgba(17,107,58,.45)';
+    c.beginPath(); c.arc(cx, cy, r - 14, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * d.berthProbability); c.stroke();
+  }
   c.fillStyle = '#1d1d1f'; c.textAlign = 'center';
   c.font = '700 30px system-ui'; c.fillText(pct + '%', cx, cy + 6);
   c.font = '12px system-ui'; c.fillStyle = '#6b6b70';
@@ -555,7 +606,7 @@ function renderBooking() {
 
   // contribution bars
   const max = Math.max(...d.contributions.map((x) => Math.abs(x.effect)), 0.5);
-  $('bkBars').innerHTML = `<p class="muted" style="font-size:13px;margin:12px 0 4px">${t('ml.booking.why')}</p>` +
+  $('bkBars').innerHTML = `<p class="muted" style="font-size:13px;margin:14px 0 4px">${t('ml.booking.why')}</p>` +
     d.contributions.map((x) => {
       const frac = Math.abs(x.effect) / max * 50;
       const pos = x.effect > 0;
@@ -566,9 +617,9 @@ function renderBooking() {
     }).join('');
 
   // probability against waitlist position
-  const { c: c2, w, h } = prep($('bkCurve'), 300);
+  const { c: c2, w, h } = prep($('bkCurve'), 260);
   const pad = { l: 40, r: 14, t: 16, b: 30 };
-  const X = (wl) => pad.l + (Math.log1p(wl) / Math.log1p(200)) * (w - pad.l - pad.r);
+  const X = (wl) => pad.l + (Math.log(wl) / Math.log(200)) * (w - pad.l - pad.r);
   const Y = (p) => pad.t + (1 - p) * (h - pad.t - pad.b);
   c2.strokeStyle = '#eceae6'; c2.fillStyle = '#9b968e'; c2.font = '12px system-ui';
   for (let g = 0; g <= 4; g++) {
@@ -576,20 +627,30 @@ function renderBooking() {
     c2.beginPath(); c2.moveTo(pad.l, y); c2.lineTo(w - pad.r, y); c2.stroke();
     c2.fillText(g * 25 + '%', 4, y + 4);
   }
-  c2.beginPath(); c2.strokeStyle = '#1d4ed8'; c2.lineWidth = 2.2;
-  d.curve.forEach((p, i) => { const x = X(p.waitlist), y = Y(p.probability); i ? c2.lineTo(x, y) : c2.moveTo(x, y); });
-  c2.stroke();
+  const line = (key, colour) => {
+    c2.beginPath(); c2.strokeStyle = colour; c2.lineWidth = 2.2;
+    d.curve.forEach((p, i) => { const x = X(p.waitlist), y = Y(p[key]); i ? c2.lineTo(x, y) : c2.moveTo(x, y); });
+    c2.stroke();
+  };
+  if (d.hasRac) line('berth', '#116b3a');
+  line('probability', '#1d4ed8');
   if (d.breakeven) {
-    const x = X(d.breakeven);
+    const x = X(Math.max(d.breakeven, 1));
     c2.setLineDash([3, 4]); c2.strokeStyle = '#a1460b'; c2.lineWidth = 1;
     c2.beginPath(); c2.moveTo(x, pad.t); c2.lineTo(x, h - pad.b); c2.stroke(); c2.setLineDash([]);
-    c2.fillStyle = '#a1460b'; c2.fillText(t('ml.chart.breakeven', { n: int(d.breakeven) }), Math.min(x + 6, w - 120), pad.t + 12);
+    c2.fillStyle = '#a1460b'; c2.fillText(t('ml.chart.breakeven', { n: int(d.breakeven) }), Math.min(x + 6, w - 130), pad.t + 12);
   }
-  const here = X(d.waitlist);
   c2.fillStyle = '#cb181d';
-  c2.beginPath(); c2.arc(here, Y(d.probability), 5, 0, 7); c2.fill();
+  c2.beginPath(); c2.arc(X(d.waitlist), Y(d.probability), 5, 0, 7); c2.fill();
   c2.fillStyle = '#9b968e';
-  [5, 20, 60, 200].forEach((wl) => c2.fillText('WL ' + wl, X(wl) - 14, h - pad.b + 16));
+  [1, 5, 20, 60, 200].forEach((wl) => c2.fillText('WL ' + wl, Math.min(X(wl) - 12, w - 46), h - pad.b + 16));
+
+  // the same ticket seen at each published time window
+  $('bkTime').innerHTML = d.overTime.map((o2) => `<div>
+      <span class="muted">${t('ml.window.' + o2.window)}</span>
+      <span class="t"><i style="width:${Math.round(o2.probability * 100)}%"></i></span>
+      <b>${Math.round(o2.probability * 100)}%</b>
+    </div>`).join('');
 }
 
 async function loadReport() {
@@ -597,10 +658,10 @@ async function loadReport() {
   const m = d.metrics;
   $('bkFigs').innerHTML = [
     [fmt(m.auc, 3), t('ml.report.auc')],
-    [Math.round(m.accuracy * 100) + '%', t('ml.report.accuracy')],
-    [fmt(m.logLoss, 3), t('ml.report.logloss')],
+    [Math.round(m.skill * 100) + '%', t('ml.report.skill')],
     [fmt(m.brier, 3), t('ml.report.brier')],
-    [int(d.holdout), t('ml.report.holdout')],
+    [fmt(m.meanGapToObserved, 1) + ' pp', t('ml.report.gap')],
+    [int(d.totals.passengers), t('ml.report.passengers')],
   ].map(([v, l]) => `<div class="fig"><b>${v}</b><span>${l}</span></div>`).join('');
   const max = Math.max(...d.weights.map((x) => Math.abs(x.weight)));
   $('bkWeights').querySelector('tbody').innerHTML = d.weights.map((x) => {
@@ -620,7 +681,7 @@ $('fcRun').addEventListener('click', runForecast);
 $('fcHorizon').addEventListener('change', runForecast);
 $('fcModel').addEventListener('change', renderForecast);
 $('bkRun').addEventListener('click', runBooking);
-for (const id of ['bkClass', 'bkQuota', 'bkDate']) $(id).addEventListener('change', runBooking);
+for (const id of ['bkClass', 'bkQuota', 'bkDate', 'bkFrom', 'bkTo']) $(id).addEventListener('change', runBooking);
 $('bkWl').addEventListener('change', runBooking);
 addEventListener('resize', () => { renderForecast(); renderBooking(); });
 onLangChange(() => {
