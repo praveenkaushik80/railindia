@@ -1,0 +1,74 @@
+# RailIndia
+
+A Chronotrains-style map for India: pick a station and see every station you can reach by train,
+coloured by travel time. Add a destination and a travel date to get the fastest real journey and
+every direct train, or ask the built-in assistant in plain English.
+
+Built on Manus: a zero-dependency Node server with no runtime packages, published as a container.
+
+## Run locally
+
+```bash
+npm start
+```
+
+Open http://localhost:3000. Add `#HWH` to start from another station, `#NDLS/MMCT` to also show a
+journey to a destination, or `#NDLS/MMCT/2026-12-05` for a travel date.
+
+## Project structure
+
+| Path | Responsibility |
+| --- | --- |
+| `server.js` | HTTP routing, JSON API, chat endpoint and static files |
+| `lib/network.js` | The timetable in memory plus every search over it (map times, journeys, direct trains, station lookup) |
+| `lib/chat.js` | The assistant: prompt, tools, the model loop and its server-sent event stream |
+| `public/index.html` | Map, panels and all map/journey rendering |
+| `public/chat.js` | Chat UI: posts to `/api/chat` and renders the stream |
+| `data/network.json.gz` | The built timetable network |
+| `scripts/build-network.js` | Rebuilds that file from the GTFS feed |
+
+## Data
+
+- Timetable: the community Indian Railways GTFS feed by P. Radha Krishna
+  ([Neo2308/indianrailways-gtfs](https://github.com/Neo2308/indianrailways-gtfs)), fetched from NTES
+  around Nov 2025, as packaged by [reclaimchennai/India_GTFS](https://github.com/reclaimchennai/India_GTFS)
+  (`india/indian-railways.zip`). It is not official Indian Railways data, and **no licence is stated**,
+  so check with the author before any commercial use.
+- `npm run build-data` downloads the latest feed and rebuilds `data/network.json.gz`. Special trains
+  (numbers starting with 0, or "SPL") whose calendar has already ended are left out. Regular trains are
+  always kept, because some carry a seasonal window that has lapsed although the train still runs.
+  Rebuild after each feed update. The feed misses some trains (e.g. Vande Bharat 22439 New Delhi–Katra).
+
+## Ask RailIndia
+
+The chat panel runs on the platform's built-in AI, so visitors need no API key of their own.
+The conversation loop lives on the server (`lib/chat.js`): the model calls `find_stations`,
+`direct_trains`, `fastest_journey` and `reachable_within`, which read the same in-memory timetable as
+the API. The answer is streamed back as server-sent events, together with tool activity and map
+actions, so `fastest_journey` and `reachable_within` also move the map. The browser keeps only the
+plain question-and-answer history; nothing is stored on the server.
+
+## How it works
+
+- `GET /api/times?from=NDLS` runs a shortest-path search: each leg is the fastest scheduled ride
+  between two stops of one train, and every change of train adds 30 minutes. Real waiting time for
+  connections and running days aren't modelled, so multi-change journeys are optimistic.
+- `GET /api/journey?from=NDLS&to=MMCT&date=2026-11-28` finds the shortest real journey leaving on the
+  travel date (default: today in India): it uses only trains running on the days involved, waits for
+  each train's next departure, needs at least 30 minutes to change, tries a start at every hour of the
+  day and keeps the shortest (up to 4 days). If nothing leaves that day it returns the next journey
+  (`leavesOnDate: false`). Each leg lists the days the train runs. Start and destination must differ.
+- `GET /api/direct?from=NDLS&to=MMCT&date=2026-11-28` lists trains that stop at both stations in order,
+  with their running days; trains running on the date come first.
+- `POST /api/chat` takes `{ messages: [{ role, content }] }` and answers with a `text/event-stream` of
+  `activity`, `delta`, `action`, `error` and `done` events.
+- `GET /health` is the deployment health check.
+- Running days come from the feed's calendar (built into `data/network.json.gz`); special trains are
+  also limited to their calendar dates. The coloured map remains a typical-day estimate that ignores
+  running days.
+- `public/index.html` draws the stations with Leaflet on OpenStreetMap tiles; the slider filters by
+  hours. With a destination it shows the fastest journey and, below it, every direct train (those
+  running on the travel date first, the rest folded under "more on other days"). Each train links to
+  IRCTC's search page (it can't be pre-filled from a link) with a "Copy details" button for the train
+  number, station codes and date; EMU/MEMU/DEMU local trains (numbers starting 6 or 7) say to buy an
+  unreserved ticket at the station or in the RailOne app instead.

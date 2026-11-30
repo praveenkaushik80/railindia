@@ -1,0 +1,30 @@
+# RailIndia — delivery checklist
+
+- [x] **Interactive station map.** Leaflet map on a muted OpenStreetMap basemap, every station a
+  dot, hover tooltip with travel time, left-click sets the starting station, right-click sets the
+  destination.
+- [x] **Isochrone colouring.** From the chosen origin each reachable station is coloured by travel
+  time in hour bands up to 36 hours, with legend, hours slider filtering the dots, and a count of
+  reachable stations.
+- [x] **Station comboboxes.** Origin and destination autocomplete ranked by exact code, name prefix,
+  code prefix, word match then substring, keyboard navigation, and the rule that start and
+  destination must differ.
+- [x] **Fastest-journey planner.** For the chosen travel date it follows the clock and the running-day
+  calendar, waits for each connection with at least 30 minutes to change, and shows total time,
+  each leg (train number, name, times, running days), change points and waiting times. If nothing
+  leaves on the date, the next journey is shown with a notice.
+- [x] **Direct-train list.** Departure and arrival clock times with next-day markers, duration and
+  running days; trains running on the travel date first, the rest folded under a disclosure.
+- [x] **Route drawing.** Each journey leg traced as a coloured polyline along its real stop sequence,
+  with the map view fitted clear of the open panels.
+- [x] **Booking help.** IRCTC search link plus a "Copy details" button with train number, station codes
+  and date; EMU/MEMU/DEMU numbers starting 6 or 7 show the unreserved-ticket note instead.
+- [x] **Shareable URL hashes.** `#NDLS`, `#NDLS/MMCT` and `#NDLS/MMCT/2026-12-05` restore origin,
+  destination and travel date on load.
+- [x] **JSON API.** `/api/stations`, `/api/times`, `/api/journey`, `/api/direct` and `/health` served
+  from the preloaded GTFS-derived network by the Node backend.
+- [x] **AI chat assistant.** "Ask RailIndia" answers with the platform's built-in LLM — no visitor API
+  key — using server-side tools (find_stations, direct_trains, fastest_journey, reachable_within)
+  that are backed by the same timetable, streaming the answer and updating the map.
+- [x] **Deployment.** Dockerfile, `features.server`, `deploy.healthPath = /health`, dev command
+  declared on the runtime port.

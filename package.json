@@ -1,0 +1,14 @@
+{
+  "name": "railindia",
+  "version": "1.0.0",
+  "private": true,
+  "description": "How far can you go by train from any Indian station? A Chronotrains-style map.",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "build-data": "mkdir -p raw && curl -fsSL -o raw/indian-railways.zip https://raw.githubusercontent.com/reclaimchennai/India_GTFS/main/india/indian-railways.zip && unzip -o -q raw/indian-railways.zip -d raw/indian-railways && node scripts/build-network.js raw/indian-railways"
+  }
+}
