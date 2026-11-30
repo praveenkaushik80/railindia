@@ -62,6 +62,10 @@ plain question-and-answer history; nothing is stored on the server.
   each train's next departure, needs at least 30 minutes to change, tries a start at every hour of the
   day and keeps the shortest (up to 4 days). If nothing leaves that day it returns the next journey
   (`leavesOnDate: false`). Each leg lists the days the train runs. Start and destination must differ.
+- The map frames itself: after a new starting station, a change to the hours slider or a journey,
+  it flies to the area that matters (reachable stations, or the route) with the floating panels
+  kept clear, capped at zoom 7. The slider waits for the handle to settle first, and browsers
+  asking for reduced motion get an instant jump instead.
 - `GET /api/direct?from=NDLS&to=MMCT&date=2026-11-28` lists trains that stop at both stations in order,
   with their running days; trains running on the date come first.
 - `POST /api/chat` takes `{ messages: [{ role, content }] }` and answers with a `text/event-stream` of

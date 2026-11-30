@@ -284,6 +284,18 @@ function panelPadding() {
   return { topLeft: [20, Math.min(panel.bottom + 10, window.innerHeight / 2)], bottomRight: [20, 20] };
 }
 
+// Some people ask the browser not to animate; for them the map just jumps to the new view.
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+// Glide to a new view instead of snapping to it. Leaflet only animates fitBounds over short
+// distances, so use flyToBounds, which zooms out, travels and zooms back in as one movement.
+function flyToBounds(points) {
+  const { topLeft, bottomRight } = panelPadding();
+  const options = { paddingTopLeft: topLeft, paddingBottomRight: bottomRight, maxZoom: 7 };
+  if (reducedMotion.matches) map.fitBounds(points, { ...options, animate: false });
+  else map.flyToBounds(points, { ...options, duration: 1.1, easeLinearity: 0.22 });
+}
+
 // Frame everything reachable within the slider, so the coloured area fills the free space
 // instead of sitting in a corner at a fixed zoom.
 function fitToReachable() {
@@ -296,8 +308,15 @@ function fitToReachable() {
     if (i === origin || (t >= 0 && t <= maxMin)) points.push([s[3], s[2]]);
   });
   if (!points.length) return;
-  const { topLeft, bottomRight } = panelPadding();
-  map.fitBounds(points, { paddingTopLeft: topLeft, paddingBottomRight: bottomRight, maxZoom: 7 });
+  flyToBounds(points);
+}
+
+// The slider fires continuously while it is dragged: recolour at once, but only travel to the
+// new area once the handle has settled, so the map isn't chasing every pixel of the drag.
+let reframeTimer = null;
+function reframeSoon(delay = 400) {
+  clearTimeout(reframeTimer);
+  reframeTimer = setTimeout(() => { if (dest === null) fitToReachable(); }, delay);
 }
 
 async function chooseOrigin(idx) {
@@ -311,6 +330,7 @@ async function chooseOrigin(idx) {
   origin = idx;
   $('from').value = label(idx);
   updateHash();
+  clearTimeout(reframeTimer); // the new travel times decide the next view
   $('stat').textContent = 'Calculating…';
   const s = stations[idx];
   const res = await fetch(`/api/times?from=${encodeURIComponent(s[0])}`);
@@ -332,6 +352,8 @@ function setDestination(idx) {
   updateHash();
   render();
   loadJourney();
+  // Clearing the destination drops the route, so ease back out to the whole reachable area.
+  if (idx === null) reframeSoon(0);
 }
 
 async function loadJourney() {
@@ -414,8 +436,7 @@ function showJourney(j) {
     ' On a phone you can also book in Indian Railways’ RailOne app (reserved and unreserved).</p>';
   $('journey').innerHTML = html;
   // Keep the route clear of the panels: beside them when there's room, otherwise below the left panel's top.
-  const { topLeft, bottomRight } = panelPadding();
-  if (bounds.length) map.fitBounds(bounds, { paddingTopLeft: topLeft, paddingBottomRight: bottomRight, maxZoom: 7 });
+  if (bounds.length) flyToBounds(bounds);
 }
 
 function tooltip(i) {
@@ -549,8 +570,7 @@ window.railIndia = {
     if (dest !== null) setDestination(null);
     if (origin !== a) await chooseOrigin(a);
     render();
-    const s = stations[a];
-    if (s[2] !== null) map.panTo([s[3], s[2]]);
+    fitToReachable();
   },
 };
 
@@ -570,7 +590,9 @@ window.railIndia = {
   });
   render();
 
-  $('hours').addEventListener('input', render);
+  $('hours').addEventListener('input', () => { render(); reframeSoon(); });
+  // A click on the track or an arrow key is a finished choice, so follow it sooner.
+  $('hours').addEventListener('change', () => reframeSoon(120));
   setupCombo({
     input: $('from'), list: $('fromOptions'),
     excluded: () => dest, excludedLabel: 'destination', selected: () => origin,
