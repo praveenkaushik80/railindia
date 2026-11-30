@@ -8,6 +8,8 @@ const path = require('path');
 
 const net = require('./lib/network');
 const { handleChat } = require('./lib/chat');
+const demand = require('./lib/demand');
+const booking = require('./lib/booking');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -52,7 +54,7 @@ function readJsonBody(req) {
 }
 
 // Friendly URLs for the two pages; everything else is looked up as a file.
-const PAGES = { '/': 'index.html', '/map': 'map.html' };
+const PAGES = { '/': 'index.html', '/map': 'map.html', '/insights': 'insights.html' };
 
 function serveStatic(res, pathname) {
   const file = path.join(PUBLIC, PAGES[pathname] || pathname);
@@ -69,6 +71,29 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === '/health') return send(res, 200, '{"ok":true}');
   if (url.pathname === '/api/stations') return send(res, 200, stationsBody);
+
+  // Demand forecasting: five models over the same simulated history, scored against each other.
+  if (url.pathname === '/api/forecast') {
+    const from = station('from'), to = station('to');
+    if (from === undefined || to === undefined) return send(res, 404, JSON.stringify({ error: 'unknown station code' }));
+    if (from === to) return send(res, 400, JSON.stringify({ error: 'starting and destination stations must be different' }));
+    const horizon = Math.max(7, Math.min(56, Number(url.searchParams.get('horizon')) || demand.HORIZON));
+    return send(res, 200, JSON.stringify(demand.forecast(from, to, { horizon })));
+  }
+
+  // Will a waitlisted booking clear? Logistic regression, plus its own test report.
+  if (url.pathname === '/api/booking') {
+    const out = booking.predict({
+      from: url.searchParams.get('from'), to: url.searchParams.get('to'),
+      date: url.searchParams.get('date'),
+      cls: (url.searchParams.get('class') || 'SL').toUpperCase(),
+      quota: (url.searchParams.get('quota') || 'GN').toUpperCase(),
+      waitlist: Number(url.searchParams.get('waitlist')) || 20,
+      type: url.searchParams.get('type') || 'express',
+    });
+    return send(res, out.error ? 400 : 200, JSON.stringify(out));
+  }
+  if (url.pathname === '/api/booking/report') return send(res, 200, JSON.stringify(booking.report()));
 
   if (url.pathname === '/api/times') {
     const from = station('from');

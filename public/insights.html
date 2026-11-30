@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RailIndia — demand forecasting and booking chances</title>
+<meta name="description" content="Five forecasting models scored on the same route, and a logistic-regression model that turns a waitlist number into a chance of getting a seat.">
+<link rel="icon" href="/favicon.png" type="image/png">
+<meta property="og:title" content="RailIndia — demand forecasting and booking chances">
+<meta property="og:description" content="Time-series models benchmarked on Indian rail demand, plus a confirmation-probability classifier.">
+<meta property="og:type" content="website">
+<style>
+  :root {
+    --bg: #fbfaf8; --card: #fff; --fg: #1d1d1f; --muted: #6b6b70; --line: #e3e1dd;
+    --accent: #1d4ed8; --warm: #cb181d; --deep: #800026; --ink: #121314;
+    --good: #116b3a; --bad: #a1151f;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  img { max-width: 100%; display: block; }
+  h1, h2, h3 { letter-spacing: -0.025em; }
+  .wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
+  section[id] { scroll-margin-top: 90px; }
+
+  /* ---- header ---- */
+  header.top {
+    position: sticky; top: 0; z-index: 50; background: rgba(251,250,248,.92);
+    backdrop-filter: blur(10px); display: flex; align-items: center; gap: 18px;
+    padding: 14px max(20px, calc((100% - 1180px) / 2)); border-bottom: 1px solid transparent;
+    transition: border-color .2s;
+  }
+  header.top.stuck { border-bottom-color: var(--line); }
+  .mark { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 18px; text-decoration: none; }
+  .mark img { width: 26px; height: 26px; }
+  header nav { margin-left: auto; display: flex; align-items: center; gap: 20px; font-size: 14px; }
+  header nav a { text-decoration: none; color: var(--muted); }
+  header nav a:hover { color: var(--fg); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--card); text-decoration: none; font-weight: 600; font-size: 15px; cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.small { padding: 8px 14px; font-size: 14px; }
+  select, input { font: inherit; color: inherit; }
+  select, input[type=search], input[type=date], input[type=number] {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+  }
+  input:focus, select:focus { outline: 2px solid rgba(29,78,216,.35); outline-offset: 1px; }
+
+  /* ---- hero ---- */
+  .hero { padding: 64px 0 40px; }
+  .eyebrow { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--warm); font-weight: 700; margin: 0 0 14px; }
+  .hero h1 { font-size: clamp(34px, 5vw, 58px); line-height: 1.04; margin: 0 0 18px; max-width: 16ch; }
+  .hero h1 em { font-style: normal; color: var(--deep); }
+  .hero .lede { font-size: clamp(17px, 1.6vw, 20px); color: #3a3a3d; max-width: 62ch; margin: 0 0 26px; }
+  .hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: start; }
+  .model-list { border-top: 1px solid var(--line); }
+  .model-list > div { display: grid; grid-template-columns: 42px 1fr; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .model-list b { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; font-size: 14px; }
+  .model-list p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .model-list strong { font-size: 15px; }
+
+  /* ---- panels ---- */
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px; }
+  .panel + .panel { margin-top: 20px; }
+  .sechead { max-width: 60ch; margin-bottom: 26px; }
+  .sechead h2 { font-size: clamp(26px, 3.4vw, 40px); margin: 6px 0 12px; }
+  .sechead p { color: var(--muted); margin: 0; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+  .ctl span { display: block; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .chartbox { position: relative; margin-top: 20px; }
+  canvas { width: 100%; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .legend i { display: inline-block; width: 22px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+
+  .figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px; margin-top: 22px; }
+  .fig { border-top: 2px solid var(--ink); padding-top: 10px; }
+  .fig b { display: block; font-size: clamp(24px, 3vw, 34px); letter-spacing: -.03em; line-height: 1.1; }
+  .fig span { font-size: 13px; color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 18px; }
+  th, td { text-align: right; padding: 10px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  tbody tr.win { background: #fff8ec; }
+  tbody tr.win td:first-child::after { content: "★"; color: var(--warm); margin-left: 6px; }
+  .tag { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; margin-left: 8px; }
+
+  /* ---- booking ---- */
+  .book-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .dial { display: flex; align-items: center; gap: 22px; }
+  .dial canvas { width: 168px; height: 168px; flex: none; }
+  .dial h3 { margin: 0 0 6px; font-size: 26px; }
+  .dial p { margin: 0; color: var(--muted); font-size: 14px; }
+  .bars { margin-top: 18px; }
+  .bar { display: grid; grid-template-columns: 1fr 120px; align-items: center; gap: 12px; padding: 7px 0; font-size: 14px; }
+  .track { position: relative; height: 10px; background: #f1efeb; border-radius: 6px; }
+  .track i { position: absolute; top: 0; height: 10px; border-radius: 6px; }
+  .track .mid { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--line); left: 50%; }
+  .pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .pill.likely, .pill.probable { background: #e6f4ec; color: var(--good); }
+  .pill.borderline { background: #fdf3e0; color: #8a5a06; }
+  .pill.unlikely { background: #fdeaea; color: var(--bad); }
+
+  .note { margin-top: 28px; padding: 18px 20px; border-left: 3px solid var(--warm); background: #fff6f3; border-radius: 0 12px 12px 0; font-size: 14px; color: #4a3f3b; }
+  .note a { color: var(--accent); }
+
+  footer.foot { background: var(--ink); color: #f3f1ee; margin-top: 70px; padding: 54px 0 30px; }
+  footer.foot .row { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; align-items: baseline; }
+  footer.foot a { color: #cfcac2; text-decoration: none; }
+  footer.foot a:hover { color: #fff; }
+  footer.foot small { color: #8d8880; }
+
+  .muted { color: var(--muted); }
+  .status { font-size: 14px; color: var(--muted); min-height: 20px; margin-top: 10px; }
+  @media (max-width: 900px) {
+    .hero-grid, .book-grid { grid-template-columns: 1fr; gap: 28px; }
+    header nav a:not(.btn) { display: none; }
+    header.top { gap: 10px; padding-inline: 16px; }
+    header nav { gap: 10px; }
+    .mark { font-size: 16px; }
+    .btn.primary { padding: 8px 13px; font-size: 14px; white-space: nowrap; }
+    .lang-pick select { padding: 8px 4px 8px 8px; }
+    .hero { padding: 36px 0 24px; }
+    .panel { padding: 18px; border-radius: 16px; }
+    .dial { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <a class="mark" href="/"><img src="/favicon.png" alt=""> RailIndia</a>
+  <nav>
+    <a href="/#steps" data-i18n="home.nav.how">How it works</a>
+    <a href="#forecast" data-i18n="ml.nav.forecast">Demand forecast</a>
+    <a href="#booking" data-i18n="ml.nav.booking">Booking chance</a>
+    <a href="#method" data-i18n="ml.nav.method">Method</a>
+    <a class="btn primary" href="/map" data-i18n="home.nav.open">Open the map</a>
+    <span class="lang-pick">
+      <select id="lang" data-lang-switch data-i18n-aria-label="lang.label" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिंदी</option>
+      </select>
+    </span>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <div class="hero-grid">
+      <div>
+        <p class="eyebrow" data-i18n="ml.hero.eyebrow">Models on the timetable</p>
+        <h1 data-i18n-html="ml.hero.h1">How busy will this route be, <em>and will your waitlist clear?</em></h1>
+        <p class="lede" data-i18n="ml.hero.lede">
+          Two questions decide most Indian train trips: how crowded a route is about to get, and
+          whether the waitlist ticket in your hand will turn into a seat. RailIndia answers both
+          with models that run on the server, in a second, with nothing to install.
+        </p>
+        <a class="btn primary" href="#forecast" data-i18n="ml.hero.cta">Run the forecast ↓</a>
+      </div>
+      <div class="model-list">
+        <div><b>01</b><div><strong data-i18n="ml.index.1.name">Seasonal naive</strong><p data-i18n="ml.index.1.desc">Repeat last week. The baseline every other model is scored against.</p></div></div>
+        <div><b>02</b><div><strong data-i18n="ml.index.2.name">Theta and Holt-Winters</strong><p data-i18n="ml.index.2.desc">Classical statistics: trend, weekly shape, exponential smoothing.</p></div></div>
+        <div><b>03</b><div><strong data-i18n="ml.index.3.name">Ridge on calendar features</strong><p data-i18n="ml.index.3.desc">Machine learning on weekday, season and festival distance.</p></div></div>
+        <div><b>04</b><div><strong data-i18n="ml.index.4.name">Patch retrieval</strong><p data-i18n="ml.index.4.desc">The foundation-model idea: match the last 28 days against other routes and reuse what happened next.</p></div></div>
+        <div><b>05</b><div><strong data-i18n="ml.index.5.name">Logistic regression</strong><p data-i18n="ml.index.5.desc">Waitlist position, class, quota and lead time turned into one probability.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ forecast -->
+  <section id="forecast">
+    <div class="sechead">
+      <p class="eyebrow" data-i18n="ml.forecast.eyebrow">Demand forecasting</p>
+      <h2 data-i18n="ml.forecast.h2">Four weeks ahead, five ways.</h2>
+      <p data-i18n="ml.forecast.p">
+        Pick a route. Every model forecasts the same held-out weeks, and the table scores them the
+        way a demand team would: mean error, scaled error against the naive baseline, and the
+        quantile loss you would plan capacity against.
+      </p>
+    </div>
+
+    <div class="panel">
+      <div class="controls">
+        <label class="ctl"><span data-i18n="ml.field.from">From</span>
+          <input id="fcFrom" type="search" list="stationList" value="NDLS" autocomplete="off"></label>
+        <label class="ctl"><span data-i18n="ml.field.to">To</span>
+          <input id="fcTo" type="search" list="stationList" value="MMCT" autocomplete="off"></label>
+        <label class="ctl"><span data-i18n="ml.field.horizon">Horizon</span>
+          <select id="fcHorizon">
+            <option value="14" data-i18n="ml.horizon.14">14 days</option>
+            <option value="28" selected data-i18n="ml.horizon.28">28 days</option>
+            <option value="42" data-i18n="ml.horizon.42">42 days</option>
+          </select></label>
+        <label class="ctl"><span data-i18n="ml.field.model">Line on the chart</span>
+          <select id="fcModel"></select></label>
+        <button class="btn primary" id="fcRun" data-i18n="ml.forecast.run">Forecast</button>
+      </div>
+      <p class="status" id="fcStatus"></p>
+
+      <div class="chartbox"><canvas id="fcChart" height="340"></canvas></div>
+      <div class="legend">
+        <span><i style="background:#1d1d1f"></i><span data-i18n="ml.legend.history">Past demand</span></span>
+        <span><i style="background:#cb181d"></i><span data-i18n="ml.legend.forecast">Forecast</span></span>
+        <span><i style="background:#f6c6a8"></i><span data-i18n="ml.legend.band">80% range</span></span>
+      </div>
+
+      <div class="figs" id="fcFigs"></div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin:0" data-i18n="ml.board.h3">Model leaderboard for this route</h3>
+      <p class="muted" style="margin:6px 0 0;font-size:14px" data-i18n="ml.board.p">
+        Rolling-origin backtest: six folds of fourteen days each, every model refitted at each fold.
+        MASE below 1 means the model beats the seasonal-naive baseline.
+      </p>
+      <div style="overflow-x:auto">
+        <table id="fcBoard">
+          <thead><tr>
+            <th data-i18n="ml.board.model">Model</th>
+            <th data-i18n="ml.board.mae">MAE</th>
+            <th data-i18n="ml.board.rmse">RMSE</th>
+            <th data-i18n="ml.board.mape">MAPE</th>
+            <th data-i18n="ml.board.mase">MASE</th>
+            <th data-i18n="ml.board.pinball">Pinball</th>
+            <th data-i18n="ml.board.gain">vs baseline</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------- booking -->
+  <section id="booking" style="margin-top:70px">
+    <div class="sechead">
+      <p class="eyebrow" data-i18n="ml.booking.eyebrow">Will it confirm?</p>
+      <h2 data-i18n="ml.booking.h2">A waitlist number, turned into a probability.</h2>
+      <p data-i18n="ml.booking.p">
+        WL 46 in sleeper class, three weeks out, on a route with fourteen daily trains is a very
+        different ticket from WL 46 the day before Diwali. The classifier weighs lead time, class,
+        quota, how crowded the date is and how much service the route has, then says how likely the
+        seat is — and which of those pushed the answer.
+      </p>
+    </div>
+
+    <div class="panel">
+      <div class="controls">
+        <label class="ctl"><span data-i18n="ml.field.from">From</span>
+          <input id="bkFrom" type="search" list="stationList" value="NDLS" autocomplete="off"></label>
+        <label class="ctl"><span data-i18n="ml.field.to">To</span>
+          <input id="bkTo" type="search" list="stationList" value="MMCT" autocomplete="off"></label>
+        <label class="ctl"><span data-i18n="ml.field.date">Travel date</span>
+          <input id="bkDate" type="date"></label>
+        <label class="ctl"><span data-i18n="ml.field.class">Class</span>
+          <select id="bkClass">
+            <option value="SL" data-i18n="ml.class.SL">Sleeper (SL)</option>
+            <option value="3A" data-i18n="ml.class.3A">AC 3-tier (3A)</option>
+            <option value="2A" data-i18n="ml.class.2A">AC 2-tier (2A)</option>
+            <option value="1A" data-i18n="ml.class.1A">First AC (1A)</option>
+            <option value="CC" data-i18n="ml.class.CC">Chair car (CC)</option>
+            <option value="2S" data-i18n="ml.class.2S">Second sitting (2S)</option>
+          </select></label>
+        <label class="ctl"><span data-i18n="ml.field.quota">Quota</span>
+          <select id="bkQuota">
+            <option value="GN" data-i18n="ml.quota.GN">General</option>
+            <option value="TQ" data-i18n="ml.quota.TQ">Tatkal</option>
+            <option value="LD" data-i18n="ml.quota.LD">Ladies</option>
+            <option value="SS" data-i18n="ml.quota.SS">Senior citizen</option>
+          </select></label>
+        <label class="ctl"><span data-i18n="ml.field.waitlist">Waitlist number</span>
+          <input id="bkWl" type="number" min="1" max="300" value="46"></label>
+        <button class="btn primary" id="bkRun" data-i18n="ml.booking.run">Check the chance</button>
+      </div>
+      <p class="status" id="bkStatus"></p>
+
+      <div class="book-grid" style="margin-top:22px">
+        <div>
+          <div class="dial">
+            <canvas id="bkDial" width="336" height="336"></canvas>
+            <div>
+              <h3 id="bkPct">—</h3>
+              <span class="pill" id="bkBand"></span>
+              <p id="bkLine" style="margin-top:10px"></p>
+            </div>
+          </div>
+          <div class="bars" id="bkBars"></div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 4px;font-size:17px" data-i18n="ml.booking.curve.h3">Chance by waitlist position</h3>
+          <p class="muted" style="margin:0;font-size:14px" data-i18n="ml.booking.curve.p">Everything else held fixed, this is where the answer flips.</p>
+          <div class="chartbox"><canvas id="bkCurve" height="300"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin:0" data-i18n="ml.report.h3">How the classifier scores on held-out bookings</h3>
+      <p class="muted" style="margin:6px 0 0;font-size:14px" data-i18n="ml.report.p">
+        A quarter of the generated bookings are kept back from training. These are its results on them.
+      </p>
+      <div class="figs" id="bkFigs"></div>
+      <div style="overflow-x:auto">
+        <table id="bkWeights">
+          <thead><tr>
+            <th data-i18n="ml.report.feature">Feature</th>
+            <th data-i18n="ml.report.weight">Weight</th>
+            <th data-i18n="ml.report.pull">Pull on the answer</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- -------------------------------------------------------------- method -->
+  <section id="method" style="margin-top:70px">
+    <div class="sechead">
+      <p class="eyebrow" data-i18n="ml.method.eyebrow">Method, and what is real</p>
+      <h2 data-i18n="ml.method.h2">Real algorithms, simulated demand.</h2>
+    </div>
+    <div class="panel">
+      <p data-i18n="ml.method.p1">
+        The timetable is real: 8,541 stations and 9,795 trains from the public GTFS feed, including
+        how many trains actually link the two stations you chose. Seat demand and booking outcomes
+        are not published by Indian Railways, so both are simulated from that timetable, shaped by
+        weekday, season and the festival calendar.
+      </p>
+      <p data-i18n="ml.method.p2">
+        Everything after the data is ordinary machine learning and would run unchanged on a real
+        booking feed: the five forecasters, the rolling-origin backtest, the error metrics, the
+        logistic regression with its standardised features, and the held-out classification report.
+      </p>
+      <p data-i18n-html="ml.method.p3">
+        The benchmark follows the setup Grid Dynamics used to compare time-series foundation models
+        with classical forecasting — same metric family, same baseline-relative reading — in
+        <a href="https://www.griddynamics.com/blog/ai-models-demand-forecasting-tsfm-comparison" target="_blank" rel="noopener">their TSFM comparison</a>.
+        The patch-retrieval model here is a small, honest stand-in for TimesFM or Chronos: no
+        pretrained weights, just nearest-neighbour matching over other routes.
+      </p>
+      <div class="note">
+        <strong data-i18n="ml.method.note.h">Do not book on these numbers.</strong>
+        <span data-i18n="ml.method.note.p">They demonstrate the modelling pipeline, not live availability. Check IRCTC for a real PNR position.</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<datalist id="stationList"></datalist>
+
+<footer class="foot">
+  <div class="wrap row">
+    <div><a href="/" data-i18n="ml.foot.home">RailIndia home</a> · <a href="/map" data-i18n="ml.foot.map">The map</a> · <a href="/#faq" data-i18n="ml.foot.faq">FAQ</a></div>
+    <small data-i18n="ml.foot.meta">Models run on the server. Demand and booking outcomes are simulated.</small>
+  </div>
+</footer>
+
+<script type="module">
+import { t, applyTranslations, wireLanguageSwitch, onLangChange, getLang } from '/i18n.js';
+
+applyTranslations();
+wireLanguageSwitch();
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 2) => Number(n).toLocaleString(getLang() === 'hi' ? 'hi-IN' : 'en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+const int = (n) => Math.round(n).toLocaleString(getLang() === 'hi' ? 'hi-IN' : 'en-IN');
+
+addEventListener('scroll', () => document.querySelector('header.top').classList.toggle('stuck', scrollY > 8), { passive: true });
+
+// ---- stations for the four inputs ------------------------------------------
+let stations = [];
+fetch('/api/stations').then((r) => r.json()).then((d) => {
+  stations = d.stations;
+  const list = $('stationList');
+  // A datalist of 8,500 entries is too heavy; refill it from what is typed.
+  const fill = (q) => {
+    const Q = q.trim().toUpperCase();
+    const hits = [];
+    for (const s of stations) {
+      if (!Q || s[0].startsWith(Q) || s[1].includes(Q)) hits.push(s);
+      if (hits.length >= 24) break;
+    }
+    list.innerHTML = hits.map((s) => `<option value="${s[0]}">${s[1]}</option>`).join('');
+  };
+  fill('');
+  for (const id of ['fcFrom', 'fcTo', 'bkFrom', 'bkTo']) $(id).addEventListener('input', (e) => fill(e.target.value));
+});
+const stationName = (code) => (stations.find((s) => s[0] === code) || [code, code])[1];
+
+// ---- canvas helpers ---------------------------------------------------------
+function prep(canvas, height) {
+  const dpr = devicePixelRatio || 1;
+  const w = canvas.clientWidth || canvas.parentElement.clientWidth;
+  canvas.width = w * dpr; canvas.height = height * dpr;
+  canvas.style.height = height + 'px';
+  const c = canvas.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, w, height);
+  return { c, w, h: height };
+}
+
+// ---- demand forecast --------------------------------------------------------
+let forecastData = null;
+
+async function runForecast() {
+  const from = $('fcFrom').value.trim().toUpperCase();
+  const to = $('fcTo').value.trim().toUpperCase();
+  const horizon = $('fcHorizon').value;
+  $('fcStatus').textContent = t('ml.status.running');
+  try {
+    const r = await fetch(`/api/forecast?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&horizon=${horizon}`);
+    const d = await r.json();
+    if (d.error) { $('fcStatus').textContent = t('ml.status.badRoute'); return; }
+    forecastData = d;
+    const sel = $('fcModel');
+    if (sel.options.length !== d.leaderboard.length) {
+      sel.innerHTML = d.leaderboard.map((m) => `<option value="${m.id}">${t('ml.model.' + m.id)}</option>`).join('');
+    }
+    sel.value = d.best;
+    renderForecast();
+  } catch (e) {
+    $('fcStatus').textContent = t('ml.status.failed');
+  }
+}
+
+function renderForecast() {
+  const d = forecastData;
+  if (!d) return;
+  const chosen = $('fcModel').value || d.best;
+  $('fcStatus').textContent = t('ml.status.done', {
+    from: d.fromName, to: d.toName, trains: int(d.directTrains), model: t('ml.model.' + d.best),
+  });
+
+  const hist = d.history.slice(-90);
+  const band = chosen === d.best;
+  const fc = d.forecast.map((p, i) => ({ ...p, value: d.alternatives[chosen][i] }));
+  const { c, w, h } = prep($('fcChart'), 340);
+  const pad = { l: 46, r: 12, t: 16, b: 28 };
+  const all = [...hist.map((p) => p.value), ...fc.map((p) => p.high || p.value), ...fc.map((p) => p.low || p.value)];
+  const lo = Math.min(...all) * 0.9, hi = Math.max(...all) * 1.05;
+  const n = hist.length + fc.length;
+  const X = (i) => pad.l + (i * (w - pad.l - pad.r)) / (n - 1);
+  const Y = (v) => pad.t + (1 - (v - lo) / (hi - lo)) * (h - pad.t - pad.b);
+
+  // grid
+  c.strokeStyle = '#eceae6'; c.fillStyle = '#9b968e'; c.font = '12px system-ui'; c.lineWidth = 1;
+  for (let g = 0; g <= 4; g++) {
+    const v = lo + (g * (hi - lo)) / 4, y = Y(v);
+    c.beginPath(); c.moveTo(pad.l, y); c.lineTo(w - pad.r, y); c.stroke();
+    c.fillText(int(v), 4, y + 4);
+  }
+  // the 80% band of the winning model
+  if (band) {
+    c.beginPath();
+    fc.forEach((p, i) => { const x = X(hist.length + i); i ? c.lineTo(x, Y(p.high)) : c.moveTo(x, Y(p.high)); });
+    for (let i = fc.length - 1; i >= 0; i--) c.lineTo(X(hist.length + i), Y(fc[i].low));
+    c.closePath(); c.fillStyle = 'rgba(246,198,168,.55)'; c.fill();
+  }
+  // history
+  c.beginPath(); c.strokeStyle = '#1d1d1f'; c.lineWidth = 1.6;
+  hist.forEach((p, i) => { const x = X(i), y = Y(p.value); i ? c.lineTo(x, y) : c.moveTo(x, y); });
+  c.stroke();
+  // forecast
+  c.beginPath(); c.strokeStyle = '#cb181d'; c.lineWidth = 2.2;
+  c.moveTo(X(hist.length - 1), Y(hist[hist.length - 1].value));
+  fc.forEach((p, i) => c.lineTo(X(hist.length + i), Y(p.value)));
+  c.stroke();
+  // today marker
+  const xs = X(hist.length - 1);
+  c.setLineDash([3, 4]); c.strokeStyle = '#b9b4ac'; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(xs, pad.t); c.lineTo(xs, h - pad.b); c.stroke(); c.setLineDash([]);
+  c.fillStyle = '#6b6b70'; c.fillText(t('ml.chart.today'), xs + 5, pad.t + 11);
+  // festival markers
+  c.fillStyle = '#a1460b';
+  fc.forEach((p, i) => { if (p.festival) { const x = X(hist.length + i); c.fillRect(x - 1, h - pad.b - 6, 2, 6); c.fillText(p.festival, x - 10, h - pad.b + 16); } });
+  // date ends
+  c.fillStyle = '#9b968e';
+  c.fillText(hist[0].iso, pad.l, h - pad.b + 16);
+  c.fillText(fc[fc.length - 1].iso, w - pad.r - 62, h - pad.b + 16);
+
+  const s = d.summary;
+  $('fcFigs').innerHTML = [
+    [int(s.recentAverage), t('ml.fig.recent')],
+    [int(s.forecastAverage), t('ml.fig.ahead')],
+    [(s.change >= 0 ? '+' : '') + s.change + '%', t('ml.fig.change')],
+    [s.peak.iso, t('ml.fig.peak', { n: int(s.peak.value) })],
+  ].map(([v, l]) => `<div class="fig"><b>${v}</b><span>${l}</span></div>`).join('');
+
+  const tb = $('fcBoard').querySelector('tbody');
+  tb.innerHTML = d.leaderboard.map((m, i) => `
+    <tr class="${i === 0 ? 'win' : ''}">
+      <td>${t('ml.model.' + m.id)}<span class="tag">${t('ml.family.' + m.family)}</span></td>
+      <td>${fmt(m.mae, 1)}</td><td>${fmt(m.rmse, 1)}</td><td>${fmt(m.mape, 1)}%</td>
+      <td>${fmt(m.mase, 2)}</td><td>${fmt(m.pinball, 1)}</td>
+      <td style="color:${m.gain > 0 ? 'var(--good)' : 'var(--muted)'}">${m.gain > 0 ? '−' : ''}${fmt(Math.abs(m.gain), 1)}%</td>
+    </tr>`).join('');
+}
+
+// ---- booking chance ---------------------------------------------------------
+let bookingData = null;
+
+async function runBooking() {
+  const q = new URLSearchParams({
+    from: $('bkFrom').value.trim().toUpperCase(), to: $('bkTo').value.trim().toUpperCase(),
+    date: $('bkDate').value, class: $('bkClass').value, quota: $('bkQuota').value,
+    waitlist: $('bkWl').value || '20',
+  });
+  $('bkStatus').textContent = t('ml.status.running');
+  try {
+    const d = await (await fetch('/api/booking?' + q)).json();
+    if (d.error) { $('bkStatus').textContent = t('ml.status.badRoute'); return; }
+    bookingData = d;
+    renderBooking();
+  } catch (e) { $('bkStatus').textContent = t('ml.status.failed'); }
+}
+
+function renderBooking() {
+  const d = bookingData;
+  if (!d) return;
+  $('bkStatus').textContent = '';
+  const pct = Math.round(d.probability * 100);
+  $('bkPct').textContent = t('ml.booking.pct', { n: int(pct) });
+  const pill = $('bkBand');
+  pill.className = 'pill ' + d.band;
+  pill.textContent = t('ml.band.' + d.band);
+  $('bkLine').textContent = t('ml.booking.line', {
+    wl: int(d.waitlist), cls: d.cls, days: int(d.leadDays),
+    trains: int(d.directTrains), breakeven: d.breakeven === null ? '300+' : int(d.breakeven),
+  }) + (d.festival ? ' ' + t('ml.booking.festival', { name: d.festival }) : '');
+
+  // dial
+  const { c } = prep($('bkDial'), 168);
+  const cx = 84, cy = 84, r = 66;
+  c.lineWidth = 16; c.lineCap = 'round';
+  c.strokeStyle = '#f1efeb';
+  c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, 1.5 * Math.PI); c.stroke();
+  const colour = d.probability >= 0.55 ? '#116b3a' : d.probability >= 0.3 ? '#c27608' : '#a1151f';
+  c.strokeStyle = colour;
+  c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * d.probability); c.stroke();
+  c.fillStyle = '#1d1d1f'; c.textAlign = 'center';
+  c.font = '700 30px system-ui'; c.fillText(pct + '%', cx, cy + 6);
+  c.font = '12px system-ui'; c.fillStyle = '#6b6b70';
+  c.fillText(t('ml.dial.caption'), cx, cy + 26);
+  c.textAlign = 'left';
+
+  // contribution bars
+  const max = Math.max(...d.contributions.map((x) => Math.abs(x.effect)), 0.5);
+  $('bkBars').innerHTML = `<p class="muted" style="font-size:13px;margin:12px 0 4px">${t('ml.booking.why')}</p>` +
+    d.contributions.map((x) => {
+      const frac = Math.abs(x.effect) / max * 50;
+      const pos = x.effect > 0;
+      return `<div class="bar"><span>${t('ml.feature.' + x.feature)}</span>
+        <span class="track"><span class="mid"></span>
+          <i style="left:${pos ? 50 : 50 - frac}%;width:${frac}%;background:${pos ? 'var(--good)' : 'var(--bad)'}"></i>
+        </span></div>`;
+    }).join('');
+
+  // probability against waitlist position
+  const { c: c2, w, h } = prep($('bkCurve'), 300);
+  const pad = { l: 40, r: 14, t: 16, b: 30 };
+  const X = (wl) => pad.l + (Math.log1p(wl) / Math.log1p(200)) * (w - pad.l - pad.r);
+  const Y = (p) => pad.t + (1 - p) * (h - pad.t - pad.b);
+  c2.strokeStyle = '#eceae6'; c2.fillStyle = '#9b968e'; c2.font = '12px system-ui';
+  for (let g = 0; g <= 4; g++) {
+    const y = Y(g / 4);
+    c2.beginPath(); c2.moveTo(pad.l, y); c2.lineTo(w - pad.r, y); c2.stroke();
+    c2.fillText(g * 25 + '%', 4, y + 4);
+  }
+  c2.beginPath(); c2.strokeStyle = '#1d4ed8'; c2.lineWidth = 2.2;
+  d.curve.forEach((p, i) => { const x = X(p.waitlist), y = Y(p.probability); i ? c2.lineTo(x, y) : c2.moveTo(x, y); });
+  c2.stroke();
+  if (d.breakeven) {
+    const x = X(d.breakeven);
+    c2.setLineDash([3, 4]); c2.strokeStyle = '#a1460b'; c2.lineWidth = 1;
+    c2.beginPath(); c2.moveTo(x, pad.t); c2.lineTo(x, h - pad.b); c2.stroke(); c2.setLineDash([]);
+    c2.fillStyle = '#a1460b'; c2.fillText(t('ml.chart.breakeven', { n: int(d.breakeven) }), Math.min(x + 6, w - 120), pad.t + 12);
+  }
+  const here = X(d.waitlist);
+  c2.fillStyle = '#cb181d';
+  c2.beginPath(); c2.arc(here, Y(d.probability), 5, 0, 7); c2.fill();
+  c2.fillStyle = '#9b968e';
+  [5, 20, 60, 200].forEach((wl) => c2.fillText('WL ' + wl, X(wl) - 14, h - pad.b + 16));
+}
+
+async function loadReport() {
+  const d = await (await fetch('/api/booking/report')).json();
+  const m = d.metrics;
+  $('bkFigs').innerHTML = [
+    [fmt(m.auc, 3), t('ml.report.auc')],
+    [Math.round(m.accuracy * 100) + '%', t('ml.report.accuracy')],
+    [fmt(m.logLoss, 3), t('ml.report.logloss')],
+    [fmt(m.brier, 3), t('ml.report.brier')],
+    [int(d.holdout), t('ml.report.holdout')],
+  ].map(([v, l]) => `<div class="fig"><b>${v}</b><span>${l}</span></div>`).join('');
+  const max = Math.max(...d.weights.map((x) => Math.abs(x.weight)));
+  $('bkWeights').querySelector('tbody').innerHTML = d.weights.map((x) => {
+    const frac = Math.abs(x.weight) / max * 50, pos = x.weight > 0;
+    return `<tr><td>${t('ml.feature.' + x.feature)}</td><td>${fmt(x.weight, 2)}</td>
+      <td><span class="track" style="display:block"><span class="mid"></span>
+      <i style="left:${pos ? 50 : 50 - frac}%;width:${frac}%;background:${pos ? 'var(--good)' : 'var(--bad)'}"></i></span></td></tr>`;
+  }).join('');
+}
+
+// ---- wiring -----------------------------------------------------------------
+const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+const plus = new Date(Date.now() + 330 * 60000 + 21 * 864e5).toISOString().slice(0, 10);
+$('bkDate').min = today; $('bkDate').value = plus;
+
+$('fcRun').addEventListener('click', runForecast);
+$('fcHorizon').addEventListener('change', runForecast);
+$('fcModel').addEventListener('change', renderForecast);
+$('bkRun').addEventListener('click', runBooking);
+for (const id of ['bkClass', 'bkQuota', 'bkDate']) $(id).addEventListener('change', runBooking);
+$('bkWl').addEventListener('change', runBooking);
+addEventListener('resize', () => { renderForecast(); renderBooking(); });
+onLangChange(() => {
+  document.documentElement.lang = getLang();
+  const sel = $('fcModel'); const keep = sel.value;
+  if (forecastData) {
+    sel.innerHTML = forecastData.leaderboard.map((m) => `<option value="${m.id}">${t('ml.model.' + m.id)}</option>`).join('');
+    sel.value = keep;
+  }
+  renderForecast(); renderBooking(); loadReport();
+});
+
+runForecast();
+runBooking();
+loadReport();
+</script>
+</body>
+</html>

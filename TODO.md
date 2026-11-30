@@ -50,3 +50,9 @@
   walkthrough with a sticky rail that marks the step you are reading and two big figures per step,
   a "what people do with a map like this" card grid, a "find your way in" grid, and a dark footer
   with a statement line. Both languages, checked at 390px and 1440px.
+- [x] **AI/ML showcase at `/insights`.** A demand forecast for any route with five models scored
+  against each other (seasonal naive, Theta, Holt-Winters, ridge on calendar features, and a
+  patch-retrieval stand-in for a time-series foundation model), using the metric set from the
+  Grid Dynamics TSFM comparison; plus a logistic-regression model that turns a waitlist number
+  into a chance of confirmation, with its contributions, its break-even position and a held-out
+  classification report. English and Hindi, checked at 390px and 1440px.

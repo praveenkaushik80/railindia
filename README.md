@@ -94,3 +94,31 @@ plain question-and-answer history; nothing is stored on the server.
   IntersectionObserver, card grids for uses and audiences, and a dark footer. All its copy is in
   `public/i18n.js` under `home.*`; `tools/sync-en-keys.py` copies any new English string out of the
   markup into the `en` table so a missing key can never print as a raw key.
+
+## Demand forecasting and booking chances (`/insights`)
+
+Two models run on the server and are shown on their own page.
+
+**Demand forecasting** (`lib/demand.js`, `GET /api/forecast?from=&to=&horizon=`). Five
+forecasters run over the same daily series for a route: seasonal naive as the baseline, Theta,
+Holt-Winters with a damped trend, ridge regression on calendar features (weekday, season,
+distance to a festival), and a patch-retrieval model that matches the last 28 days against
+windows taken from other routes and reuses their continuations. That last one is a small
+stand-in for a time-series foundation model such as TimesFM or Chronos: no pretrained weights,
+just nearest-neighbour matching, so it also answers on a route with no history of its own. A
+rolling-origin backtest of six folds scores every model with MAE, RMSE, MAPE, MASE and a
+pinball loss, following the benchmark setup in the Grid Dynamics TSFM comparison; the winning
+model supplies the 80% band drawn on the chart.
+
+**Booking confirmation** (`lib/booking.js`, `GET /api/booking?...`, `GET /api/booking/report`).
+A logistic regression trained in-process on standardised features — lead time, waitlist
+position, waitlist per remaining day, class, quota, how crowded the date is, festival pull,
+weekend, and how many trains actually run the route that day. It returns a probability, the
+features that moved it, the waitlist position where the answer flips, and the probability curve
+across positions. `/api/booking/report` returns the held-out classification report: ROC AUC,
+accuracy, log loss, Brier score, the confusion matrix, a calibration table and the largest
+weights.
+
+The timetable behind both is real. Seat demand and PNR outcomes are not published, so those are
+simulated from the timetable and the festival calendar; the page says so, and the algorithms,
+backtest and metrics would run unchanged on a real booking feed.
