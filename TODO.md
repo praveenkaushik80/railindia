@@ -61,7 +61,7 @@
   fitted with two binomial logistic regressions, cross-validated against the cells themselves. The
   page shows the measured cell next to the fitted estimate, and `tools/collect-availability.js`
   plus `tools/build-training-set.js` scaffold a longitudinal collector for your own data.
-- [x] **Audit with tests.** `npm test` runs 39 checks with Node's own runner (no dependencies):
+- [x] **Audit with tests.** `npm test` runs 42 checks with Node's own runner (no dependencies):
   timetable helpers, forecasters, booking model, foundation-model benchmark, every HTTP endpoint
   including its error paths, English/Hindi parity and the data tools on fixtures. Fixes found on
   the way: an unknown waiting-list quota was silently treated as GNWL (now a 400), models that
@@ -86,3 +86,9 @@
   `node tools/read-feedback.js`, or over `GET /api/feedback`, which exists only when
   `RAILINDIA_ADMIN_TOKEN` is set. English and Hindi, and the footer no longer claims that nothing
   is kept about you.
+- [x] **A weekly digest of new suggestions, grouped by theme.** `tools/summarize-feedback.js`
+  reads the suggestions from the last seven days and groups them with the platform language model
+  (English and Hindi), with a keyword grouping as the fallback and as repair for anything the model
+  leaves out, so no suggestion is lost. Each theme carries a priority, the change it asks for and
+  the suggestions behind it; the header lists the addresses waiting for a reply. A Manus schedule
+  runs it every Monday morning and reports the digest in this task.

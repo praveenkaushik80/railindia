@@ -96,6 +96,24 @@ There is also `GET /api/feedback`, which returns the same list as JSON. It exist
 `RAILINDIA_ADMIN_TOKEN` is set in the environment (otherwise the route answers 404) and needs that
 token as `?token=` or an `X-Admin-Token` header.
 
+### Weekly digest
+
+`tools/summarize-feedback.js` turns the week's suggestions into a short report grouped by theme:
+
+```bash
+node tools/summarize-feedback.js                 # the last 7 days, as Markdown
+node tools/summarize-feedback.js --days 30 --out reports/november.md
+node tools/summarize-feedback.js --json
+node tools/summarize-feedback.js --no-llm        # keyword grouping only
+```
+
+Themes come from the platform language model (`RAILINDIA_SUMMARY_MODEL`, `gpt-6-luna` by default),
+which reads English and Hindi alike. Its answer is never trusted with the bookkeeping: unknown
+numbers are dropped, duplicates keep their first theme, and anything it leaves out is grouped by
+keyword, so no suggestion can fall out of the digest. If the model is unreachable the whole
+grouping falls back to keywords and the report says so. Each theme carries a priority, the change
+it asks for and the suggestions behind it, and the header lists the addresses expecting a reply.
+
 ## Ask RailIndia
 
 The chat panel runs on the platform's built-in AI, so visitors need no API key of their own.
