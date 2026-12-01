@@ -1,271 +1,392 @@
-# RailIndia
+<div align="center">
 
-A Chronotrains-style map for India: pick a station and see every station you can reach by train,
-coloured by travel time. Add a destination and a travel date to get the fastest real journey and
-every direct train, or ask the built-in assistant in plain English.
+<a href="https://railindia-v4zcf6q9.manus.space" target="_blank">
+<img width="1471" alt="RailIndia: a travel-time map of the Indian railway network" src="https://raw.githubusercontent.com/praveenkaushik80/railindia/main/public/shots/map.png" />
+</a>
 
-Built on Manus: a zero-dependency Node server with no runtime packages, published as a container.
+<br/>
+<br/>
 
-## Run locally
+# RailIndia: A Travel-Time Map of Indian Railways
+
+<p align="center"><b>Isochrone Map&nbsp; ◦ &nbsp;Real Journey Planner&nbsp; ◦ &nbsp;Measured Booking Odds&nbsp; ◦ &nbsp;English &amp; हिन्दी</b></p>
+
+<h4 align="center">
+  <a href="https://railindia-v4zcf6q9.manus.space">🌐 Live site</a>&nbsp; • &nbsp;
+  <a href="https://railindia-v4zcf6q9.manus.space/map">🗺️ Map</a>&nbsp; • &nbsp;
+  <a href="https://railindia-v4zcf6q9.manus.space/insights">📊 Insights</a>&nbsp; • &nbsp;
+  <a href="#quickstart">⚡ Quickstart</a>&nbsp; • &nbsp;
+  <a href="#benchmarks">🧪 Benchmarks</a>&nbsp;
+</h4>
+
+</div>
+
+<details open>
+<summary><h2>Updates</h2></summary>
+
+- [Dec '26] **A suggestion box that bots cannot farm**: a signed single-use arithmetic challenge, a honeypot field and a per-visitor rate limit sit in front of durable storage, with a visible confirmation panel when a suggestion lands.
+- [Dec '26] **Weekly feedback digest**: `tools/summarize-feedback.js` groups the week's suggestions into themes with a language model, repairs the model's bookkeeping, and never loses a suggestion.
+- [Nov '26] **Time-series foundation models**: LLMTime zero-shot forecasting and a 59-series chart-approach trajectory benchmark on the PNR Predict data, scored leave-one-series-out.
+- [Nov '26] **Booking confirmation model**: two binomial logistic regressions fitted on 5,952 measured waitlisted passengers, cross-validated, shown next to the raw published cell.
+- [Nov '26] **Bilingual interface**: every page in English and Hindi, with parity between the two tables enforced by the test suite.
+
+</details>
+
+# What is RailIndia?
+
+Timetables answer "when does this train leave?". They do not answer the question people actually
+start a trip with: **where can I get to from here, and how long will it take?** The Indian network
+has 8,541 stations and 9,795 trains, and no amount of scrolling through a departure board turns
+that into a sense of distance in hours.
+
+RailIndia turns the timetable into a **map of time**. Pick a station and the country is shaded by
+how long it takes to reach each place by train. Add a destination and a travel date and you get
+the fastest real journey — with the trains that run on those days — plus every direct train. Ask
+the built-in assistant in plain English or Hindi and it moves the map for you.
+
+### TL;DR
+
+<blockquote>RailIndia is a <b>zero-dependency</b> travel-time map of Indian Railways that answers <b>where you can get to</b>, not just when a train leaves, with a <b>real journey planner</b>, a <b>bilingual AI assistant</b>, and <b>booking odds fitted on measured outcomes</b>.</blockquote>
+
+### Compare with a timetable app
+
+| | Timetable app | **RailIndia** |
+|---|---|---|
+| **Question answered** | "when does 12951 leave?" | "where can I be in 9 hours?" |
+| **View** | a list of departures | the country shaded by travel time |
+| **Planning** | one train at a time | fastest journey with changes, on a real date |
+| **Booking odds** | "WL 12" and good luck | a fitted probability beside the measured cell |
+| **Language** | English | English and हिन्दी throughout |
+
+It is useful for planning a weekend away, choosing between two job offers by commute, finding
+the far end of an overnight train, teaching the shape of the network, or simply learning how
+big India is in hours rather than kilometres.
+
+# Quickstart
 
 ```bash
+git clone https://github.com/praveenkaushik80/railindia.git
+cd railindia
 npm start
 ```
 
-Open http://localhost:3000 for the landing page; the app itself is at `/map`.
-Add `#HWH` to start from another station, `#NDLS/MMCT` to also show a
-journey to a destination, or `#NDLS/MMCT/2026-12-05` for a travel date. `/map?chat=1` opens the assistant panel and
-`/map?ask=...` asks a question straight away.
+No install step and no runtime dependencies: Node 22 and the repository are the whole stack.
+Open <http://localhost:3000> for the landing page; the map itself is at `/map`.
 
-## Tests
+```text
+/map#HWH                      start from Howrah
+/map#NDLS/MMCT                add a destination
+/map#NDLS/MMCT/2026-12-05     …on a travel date
+/map?chat=1                   open the assistant
+/map?ask=overnight+from+Pune  ask straight away
+```
+
+### What you need
+
+- **Nothing, for the map and the planner.** The timetable ships in the repository
+  (`data/network.json.gz`) and every search runs in memory.
+- **`MANUS_API_URL` and `MANUS_API_KEY`, for the AI parts.** The assistant and the zero-shot
+  forecaster call the platform's built-in models. Without them those endpoints answer 503 and
+  the rest of the app is unaffected; visitors never need a key of their own.
+
+### [See it running →](https://railindia-v4zcf6q9.manus.space)
+
+The live deployment is the same container this repository builds.
+
+# Usage Guide
+
+## Step 1: Read the map
+
+`GET /api/times?from=NDLS` runs a shortest-path search over the timetable: each leg is the
+fastest scheduled ride between two stops of one train, and every change costs 30 minutes.
+`public/isochrone.js` paints the result as a canvas layer — each reachable station spreads its
+time about 55 km (adding up to 80 minutes at the edge), the lowest time per grid cell wins, and
+the 1–36 h bands are shaded on a continuous YlOrRd ramp multiplied over the pale basemap.
+
+<details>
+<summary>Framing, the hours slider and reduced motion:</summary>
+<br>
+
+After a new starting station, a change to the slider or a new journey, the map flies to the area
+that matters with the floating panels kept clear, capped at zoom 7. The slider waits for the
+handle to settle before moving anything, and browsers asking for reduced motion get an instant
+jump instead of a flight.
+
+</details>
+
+## Step 2: Plan a real journey
 
 ```bash
-npm test            # node --test, no dependencies; ~10 s
+curl 'http://localhost:3000/api/journey?from=NDLS&to=MMCT&date=2026-12-05'
+curl 'http://localhost:3000/api/direct?from=NDLS&to=MMCT&date=2026-12-05'
+```
+
+The planner uses only trains running on the days involved, waits for each train's next
+departure, needs 30 minutes to change, tries a start at every hour and keeps the shortest
+journey of up to four days. If nothing leaves on the chosen day it returns the next one with
+`leavesOnDate: false`.
+
+<details>
+<summary>Booking a train it found:</summary>
+<br>
+
+Each train links to IRCTC's search page, which cannot be pre-filled from a link, so there is a
+"Copy details" button for the train number, station codes and date. EMU/MEMU/DEMU locals
+(numbers starting 6 or 7) say to buy an unreserved ticket at the station or in RailOne instead.
+
+</details>
+
+<details>
+<summary>What the model does not know:</summary>
+<br>
+
+Real waiting time for connections is not modelled on the coloured map, so multi-change journeys
+there are optimistic; the journey planner does model it. Running days come from the feed's
+calendar, and the coloured map stays a typical-day estimate. The feed itself misses some trains
+(for example Vande Bharat 22439 New Delhi–Katra).
+
+</details>
+
+## Step 3: Ask instead of click
+
+```bash
+curl -N -X POST http://localhost:3000/api/chat \
+  -H 'Content-Type: application/json' \
+  -d '{"messages":[{"role":"user","content":"Overnight trains from Pune to Goa on Friday"}]}'
+```
+
+The loop lives on the server (`lib/chat.js`): the model calls `find_stations`, `direct_trains`,
+`fastest_journey` and `reachable_within` against the same in-memory timetable, and the answer
+streams back as `activity`, `delta`, `action`, `error` and `done` events. `fastest_journey` and
+`reachable_within` also move the map. The browser keeps the plain question-and-answer history;
+the server stores nothing.
+
+<details>
+<summary>Choosing models:</summary>
+<br>
+
+`RAILINDIA_CHAT_MODEL` sets the assistant's model (default `claude-sonnet-4-6`, which the
+platform catalog now lists as retired and aliases to a current model — set the variable to move
+to a listed id). `RAILINDIA_TSFM_MODEL` sets the zero-shot forecaster (default
+`gemini-3.5-flash-lite`: a digits-only continuation wants the cheapest fast model).
+`RAILINDIA_SUMMARY_MODEL` sets the feedback digest (default `gpt-6-luna`).
+
+</details>
+
+<details>
+<summary>Both languages:</summary>
+<br>
+
+`public/i18n.js` exports `t()`, `applyTranslations()`, `wireLanguageSwitch()` and
+`onLangChange()` with English and Hindi tables for every page. The language comes from `?lang=`,
+then `localStorage` (`railindia-lang`), then the browser, and `/api/chat` receives it so the
+assistant answers in Hindi on a Hindi page. `tools/sync-en-keys.py` copies new English strings
+out of the markup into the `en` table, and the tests fail on any key, placeholder or tag that
+exists in one language but not the other.
+
+</details>
+
+## Step 4: Run the models (`/insights`)
+
+```bash
+curl 'http://localhost:3000/api/forecast?from=NDLS&to=MMCT&horizon=14'
+curl 'http://localhost:3000/api/booking?wl=12&class=SL&quota=GNWL&days=7'
+curl 'http://localhost:3000/api/booking/trajectory'
+```
+
+<details>
+<summary>Demand forecasting (<code>lib/demand.js</code>):</summary>
+<br>
+
+Five forecasters run over the same daily series for a route: seasonal naive as the baseline,
+Theta, damped Holt-Winters, ridge regression on calendar features (weekday, season, distance to
+a festival), and patch retrieval that matches the last 28 days against windows from other routes
+and reuses their continuations — a small stand-in for TimesFM or Chronos that also answers on a
+route with no history of its own. A six-fold rolling-origin backtest scores every model with
+MAE, RMSE, MAPE, MASE and pinball loss, following the Grid Dynamics TSFM comparison; the winner
+supplies the 80% band on the chart.
+
+</details>
+
+<details>
+<summary>Foundation models (<code>lib/tsfm.js</code>):</summary>
+<br>
+
+`GET /api/forecast/llm` is the LLMTime recipe (Gruver et al., 2023): the last 112 days are
+rescaled, written as comma-separated integers, and the language model continues them — no
+training, no features. It is scored with the same metrics and the same MASE denominator as the
+leaderboard on the last two folds, each fold a separate call, and the page merges the row in
+when it arrives, tagged `2 folds`. Without platform credentials the endpoint answers 503 and the
+row is simply absent.
+
+</details>
+
+<details>
+<summary>Booking confirmation (<code>lib/booking.js</code>):</summary>
+<br>
+
+Fitted on measured outcomes, not guesses: PNR Predict's public dataset of 5,952 waitlisted
+passengers on 2,824 waitlists across 1,379 trains, each PNR read before the chart was prepared
+and again after it. Its 559 usable cells — waiting list × class × window × WL band — are fitted
+with two binomial logistic regressions by IRLS: one for travelling at all (CNF or RAC), one for
+a berth of your own. The fit answers at any WL number and lead time, where the published table
+has steps and hides thin cells, and `/api/booking` returns the measured cell beside the estimate
+so the smooth number never stands alone.
+
+</details>
+
+<details>
+<summary>Building your own dataset:</summary>
+<br>
+
+`tools/collect-availability.js` polls a watchlist of departures at T-30, T-15, T-7, T-3, T-1 and
+on the day, appending each reading to JSONL; `tools/build-training-set.js` joins the pre-chart
+readings to the post-chart status in the same cell schema, so either model can be refitted on
+data you own. Point `fetchAvailability` at an IRCTC availability source and respect its terms.
+For yearly volumes — how many waitlisted tickets are auto-cancelled, say — Ministry of Railways
+answers in Parliament and RTI replies are the primary official sources.
+
+</details>
+
+## Step 5: Collect suggestions
+
+The footer carries a small box: an optional address and a suggestion. `POST /api/feedback`
+validates it (4–2,000 characters, a plausible address), stores one JSON object per suggestion in
+durable storage under `private/feedback/v1/`, which the platform never serves to the web, and
+replaces the form with a confirmation panel.
+
+```bash
+node tools/read-feedback.js                 # newest first
+node tools/delete-feedback.js 3 4 --yes     # withdraw entries
+node tools/summarize-feedback.js --days 7   # themed digest
+bash tools/smoke-feedback.sh                # exercise the whole flow
+```
+
+<details>
+<summary>Keeping bots out:</summary>
+<br>
+
+Three cheap checks sit in front of the store: a honeypot field no person can see, five posts per
+visitor per ten minutes (HTTP 429 `tooMany`), and a sum to solve.
+`GET /api/feedback/challenge` returns `{question:"7 + 5", token, expires}`, where the token is an
+HMAC-signed payload holding only a nonce, the expiry and a hash of the answer — the answer
+cannot be read out of it and the server remembers nothing between the two requests. A missing,
+forged, expired, replayed or wrong answer is refused with 400 `{"error":"captcha"}` before
+validation, and a token posts exactly one suggestion.
+
+</details>
+
+<details>
+<summary>Reading, withdrawing and the weekly digest:</summary>
+<br>
+
+`GET /api/feedback` returns the list as JSON, but exists **only** when `RAILINDIA_ADMIN_TOKEN` is
+set (otherwise 404) and wants that token as `?token=` or `X-Admin-Token`. Withdrawing an entry
+writes a marker under `private/feedback/v1/removals/`, because the runtime storage API cannot
+delete an object and an overwritten one keeps serving its old bytes from the CDN; every reader
+skips those numbers and the numbering carries on. `tools/summarize-feedback.js` groups the
+week's suggestions into themes with the language model, drops unknown or duplicated numbers from
+its answer, keyword-groups anything it forgot, and falls back to keywords entirely when the
+model is unreachable — so no suggestion can fall out of the digest.
+
+</details>
+
+# Benchmarks
+
+### Booking trajectories, leave-one-series-out
+
+`GET /api/booking/trajectory` reads the PNR Predict table as time series. For every waiting list
+× class × WL band measured in all five windows (59 series, 6,192 passengers behind the target
+cells), the could-travel rate at 2+ weeks, 1–2 weeks and 3–7 days is the context, and the 1–3
+days and under-1-day readings are the targets. Six forecasters compete leave-one-series-out,
+weighted by passengers.
+
+| Forecaster | MAE (pp) | RMSE (pp) | MASE | Inside 95% CI | Direction |
+|---|---|---|---|---|---|
+| **Booking logistic, refitted** | **8.3** | **11.5** | **0.66** | **88%** | 92% |
+| Pooled shift | 9.6 | 12.5 | 0.77 | 74% | 91% |
+| LLM zero-shot (59 series, one prompt) | 10.7 | 14.8 | 0.86 | 65% | 70% |
+| Patch retrieval | 11.5 | 16.2 | 0.92 | 65% | 91% |
+| Persistence (baseline) | 12.5 | 17.1 | 1.00 | 62% | — |
+| Drift | 13.0 | 18.1 | 1.04 | 61% | 69% |
+
+The refitted logistic model wins on every column, pooled shift is second, the language model and
+patch retrieval beat persistence by 14% and 8%, and drift is worse than doing nothing.
+
+Scores are MAE and RMSE in percentage points, MASE, the share of target cells landing inside the
+published 95% interval, and the share of clear moves (≥3 pp) whose direction was called right.
+`?llm=0` skips the model call.
+
+### Booking confirmation, four-fold cross-validation
+
+Over the 559 measured cells: **ROC AUC 0.78**, **18% less uncertainty** than the overall average
+rate, **Brier 0.19**, and a mean distance of **7.8 percentage points** from the cells with enough
+passengers to publish.
+
+### Reproducing it elsewhere
+
+Chronos, TimesFM and TTM checkpoints need a Python runtime, which this app deliberately does not
+ship. `node tools/export-trajectories.js` writes `data/trajectories.csv` — one row per series ×
+step, with `role` = context/target and the passenger weight — so those models can be run offline
+against the same split and compared with the numbers above.
+
+### Tests
+
+```bash
+npm test              # node --test, no dependencies; ~10 s
 npm run test:offline  # the same without the language-model calls
 ```
 
-`test/models.test.js` covers the timetable helpers, the demand forecasters (shape, determinism,
-metric arithmetic, leaderboard ordering) and the booking model (monotone in the WL number, berth
-never above travel, no-RAC classes, observed-cell lookup, input validation, cross-validated
-quality floors). `test/tsfm.test.js` covers the LLMTime encoding and the chart-approach
-benchmark, and runs the language model when it is configured. `test/http.test.js` boots the
-server on a random port and exercises every endpoint, including the 400/404/405/503 paths and
-path traversal. `test/i18n-tools.test.js` checks English/Hindi parity (keys, placeholders,
-markup), that every key the pages use exists, and the collector, training-set builder and
-trajectory exporter on fixture readings.
-`test/feedback.test.js` and `test/captcha.test.js` cover suggestion validation, the rate limit
-and the signed arithmetic challenge (expiry, single use, tampering, wrong answers).
+50 checks: timetable helpers, the forecasters (shape, determinism, metric arithmetic, leaderboard
+ordering), the booking model (monotone in the WL number, berth never above travel, no-RAC
+classes, observed-cell lookup, validation, cross-validated quality floors), the LLMTime encoding
+and trajectory benchmark, every HTTP endpoint including its 400/404/405/429/503 paths and path
+traversal, English/Hindi parity, suggestion validation with the rate limit and the signed
+challenge, and the data tools on fixtures.
 
-## Project structure
+# Project structure
 
 | Path | Responsibility |
-| --- | --- |
-| `server.js` | HTTP routing, JSON API, chat endpoint and static files |
-| `lib/network.js` | The timetable in memory plus every search over it (map times, journeys, direct trains, station lookup) |
-| `lib/chat.js` | The assistant: prompt, tools, the model loop and its server-sent event stream |
-| `lib/demand.js`, `lib/booking.js`, `lib/tsfm.js` | Demand forecasters and backtest; booking model on the PNR Predict data; foundation-model forecasting (LLM zero-shot and the trajectory benchmark) |
-| `lib/feedback.js` | The footer suggestion box: validation, rate limit and durable storage |
-| `lib/captcha.js` | The signed single-use arithmetic challenge that guards the suggestion box |
-| `public/index.html` | Landing page: what the map, journey planner and assistant do, with screenshots |
-| `public/map.html` | Map, panels and all map/journey rendering |
-| `public/insights.html` | The models page: forecast, leaderboard, booking chance, trajectory benchmark, method |
-| `public/shots/*.png` | Screenshots of the running app used by the landing page |
-| `public/chat.js` | Chat UI: posts to `/api/chat` and renders the stream |
-| `data/network.json.gz` | The built timetable network |
-| `data/waitlist-confirmation-rates.csv`, `data/trajectories.csv` | PNR Predict dataset (CC BY 4.0) and its chart-approach series exported for offline TSFM runs |
-| `scripts/build-network.js` | Rebuilds that file from the GTFS feed |
-| `tools/` | Availability collector, training-set builder, trajectory exporter, i18n key sync |
-| `test/` | The test suite (`npm test`) |
+|---|---|
+| `server.js` | HTTP routing, JSON API, chat endpoint, static files with ETags |
+| `lib/network.js` | The timetable in memory and every search over it |
+| `lib/chat.js` | The assistant: prompt, tools, model loop, event stream |
+| `lib/demand.js`, `lib/booking.js`, `lib/tsfm.js` | Forecasters and backtest; booking model; foundation-model forecasting |
+| `lib/feedback.js`, `lib/captcha.js` | The suggestion box: validation, rate limit, storage, spam check |
+| `public/index.html`, `map.html`, `insights.html` | Landing page, map, models page |
+| `public/isochrone.js`, `chat.js`, `i18n.js` | Travel-time canvas layer, chat UI, translations |
+| `data/network.json.gz` | The built timetable network (8,541 stations, 9,795 trains) |
+| `data/waitlist-confirmation-rates.csv`, `data/trajectories.csv` | PNR Predict dataset and its exported series |
+| `scripts/build-network.js` | Rebuilds the network from the GTFS feed (`npm run build-data`) |
+| `tools/` | Feedback tools, availability collector, training-set builder, i18n key sync |
+| `test/` | The test suite |
 
-## Data
+# Data
 
-- Timetable: the community Indian Railways GTFS feed by P. Radha Krishna
-  ([Neo2308/indianrailways-gtfs](https://github.com/Neo2308/indianrailways-gtfs)), fetched from NTES
-  around Nov 2025, as packaged by [reclaimchennai/India_GTFS](https://github.com/reclaimchennai/India_GTFS)
-  (`india/indian-railways.zip`). It is not official Indian Railways data, and **no licence is stated**,
-  so check with the author before any commercial use.
-- `npm run build-data` downloads the latest feed and rebuilds `data/network.json.gz`. Special trains
-  (numbers starting with 0, or "SPL") whose calendar has already ended are left out. Regular trains are
-  always kept, because some carry a seasonal window that has lapsed although the train still runs.
-  Rebuild after each feed update. The feed misses some trains (e.g. Vande Bharat 22439 New Delhi–Katra).
+- **Timetable**: the community Indian Railways GTFS feed by P. Radha Krishna
+  ([Neo2308/indianrailways-gtfs](https://github.com/Neo2308/indianrailways-gtfs)), fetched from
+  NTES around Nov 2025, as packaged by
+  [reclaimchennai/India_GTFS](https://github.com/reclaimchennai/India_GTFS). It is not official
+  Indian Railways data and **no licence is stated**, so check with the author before commercial
+  use. `npm run build-data` rebuilds `data/network.json.gz` from the latest feed; special trains
+  whose calendar has ended are dropped, regular trains are always kept.
+- **Waitlist outcomes**: [PNR Predict](https://pnrpredict.com/data/waitlist-confirmation-rates/),
+  CC BY 4.0, measured rather than estimated.
+- **Simulated**: seat demand is not published anywhere, so the forecasting series is simulated
+  from the real timetable and the festival calendar. The page says which is which, and the
+  algorithms, backtest and metrics would run unchanged on a real feed.
 
-## Licence
+---
+
+# ⭐ Support Us
+
+Leave a star 🌟 if this is useful, and send a suggestion through the box in the site's footer —
+it reaches a weekly digest that is actually read.
 
 The code is MIT licensed — see [LICENSE](LICENSE). The bundled data is not ours to relicense:
-the timetable comes from a community GTFS feed with no stated licence, and the waitlist
-outcomes come from PNR Predict under CC BY 4.0, which requires attribution. What applies to
-each file, and to the map tiles and the runtime model endpoint, is set out in
+what applies to each file, to the map tiles and to the runtime model endpoint is set out in
 [DATA-LICENSES.md](DATA-LICENSES.md).
 
-## Suggestions from the footer
+---
 
-The footer carries a small box: an optional email address and a suggestion. `POST /api/feedback`
-validates it (4–2,000 characters, a plausible address, a honeypot field, five per visitor per ten
-minutes) and stores it as one small JSON object per suggestion.
-When a suggestion is stored the form is replaced by a green panel that says so, with a
-"Send another" button that brings the empty form back.
-
-### Keeping bots out
-
-Three cheap checks sit in front of the store: a honeypot field no person can see, a limit of five
-posts per visitor per ten minutes (HTTP 429 `tooMany`), and a small sum the sender has to solve.
-`GET /api/feedback/challenge` returns `{question:"7 + 5", token, expires}`. The token is an
-HMAC-signed payload holding only a nonce, the expiry and a hash of the answer, so the answer
-cannot be read out of it and the server remembers nothing between the two requests. A suggestion
-must carry `captchaToken` and `captchaAnswer`; anything else is refused with 400
-`{"error":"captcha"}` before validation. A token lasts ten minutes and posts one suggestion:
-replaying it fails with reason `already used`. The page fetches a challenge when the box is first
-focused and a fresh one after every attempt. `tools/smoke-feedback.sh [base-url]` walks the whole
-flow (correct answer, replay, wrong answer, no captcha, rate limit) against a running server.
-
-Nothing is written to the container filesystem, which is temporary. Each suggestion goes to the
-project's durable object storage under `private/feedback/v1/000001.json`, a prefix the platform
-gateway never serves to the web. Without platform credentials — a plain `node server.js`, or the
-test suite — the same records are appended to `data/feedback.jsonl` instead.
-
-Read them back from a terminal:
-
-```bash
-node tools/read-feedback.js           # newest first
-node tools/read-feedback.js --json
-```
-
-There is also `GET /api/feedback`, which returns the same list as JSON. It exists **only** when
-`RAILINDIA_ADMIN_TOKEN` is set in the environment (otherwise the route answers 404) and needs that
-token as `?token=` or an `X-Admin-Token` header.
-
-Remove one by its number:
-
-```bash
-node tools/delete-feedback.js 3 4        # asks first
-node tools/delete-feedback.js 3 4 --yes
-```
-
-The runtime storage API can write an object but not delete one, and an overwritten object keeps
-serving its old bytes from the CDN for a while, so a withdrawn suggestion is recorded as a small
-marker under `private/feedback/v1/removals/`. Everything that reads suggestions — the digest,
-`tools/read-feedback.js`, `GET /api/feedback` — leaves those numbers out, and numbering carries
-on unchanged. The original object itself is erased only by deleting it in the Dashboard under
-File Storage. With the local JSONL file the line is overwritten in place instead.
-
-### Weekly digest
-
-`tools/summarize-feedback.js` turns the week's suggestions into a short report grouped by theme:
-
-```bash
-node tools/summarize-feedback.js                 # the last 7 days, as Markdown
-node tools/summarize-feedback.js --days 30 --out reports/november.md
-node tools/summarize-feedback.js --json
-node tools/summarize-feedback.js --no-llm        # keyword grouping only
-```
-
-Themes come from the platform language model (`RAILINDIA_SUMMARY_MODEL`, `gpt-6-luna` by default),
-which reads English and Hindi alike. Its answer is never trusted with the bookkeeping: unknown
-numbers are dropped, duplicates keep their first theme, and anything it leaves out is grouped by
-keyword, so no suggestion can fall out of the digest. If the model is unreachable the whole
-grouping falls back to keywords and the report says so. Each theme carries a priority, the change
-it asks for and the suggestions behind it, and the header lists the addresses expecting a reply.
-
-## Ask RailIndia
-
-The chat panel runs on the platform's built-in AI, so visitors need no API key of their own.
-The conversation loop lives on the server (`lib/chat.js`): the model calls `find_stations`,
-`direct_trains`, `fastest_journey` and `reachable_within`, which read the same in-memory timetable as
-the API. The answer is streamed back as server-sent events, together with tool activity and map
-actions, so `fastest_journey` and `reachable_within` also move the map. The browser keeps only the
-plain question-and-answer history; nothing is stored on the server. The model id is read from
-`RAILINDIA_CHAT_MODEL` (default `claude-sonnet-4-6`, which the platform catalog now lists as
-retired and aliases to a current model; set the variable to move to a listed id). The zero-shot
-forecaster uses `RAILINDIA_TSFM_MODEL` (default `gemini-3.5-flash-lite`, the cheapest and
-fastest listed model, which is what a digits-only continuation needs).
-
-## How it works
-
-- `GET /api/times?from=NDLS` runs a shortest-path search: each leg is the fastest scheduled ride
-  between two stops of one train, and every change of train adds 30 minutes. Real waiting time for
-  connections and running days aren't modelled, so multi-change journeys are optimistic.
-- `GET /api/journey?from=NDLS&to=MMCT&date=2026-11-28` finds the shortest real journey leaving on the
-  travel date (default: today in India): it uses only trains running on the days involved, waits for
-  each train's next departure, needs at least 30 minutes to change, tries a start at every hour of the
-  day and keeps the shortest (up to 4 days). If nothing leaves that day it returns the next journey
-  (`leavesOnDate: false`). Each leg lists the days the train runs. Start and destination must differ.
-- The map frames itself: after a new starting station, a change to the hours slider or a journey,
-  it flies to the area that matters (reachable stations, or the route) with the floating panels
-  kept clear, capped at zoom 7. The slider waits for the handle to settle first, and browsers
-  asking for reduced motion get an instant jump instead.
-- `GET /api/direct?from=NDLS&to=MMCT&date=2026-11-28` lists trains that stop at both stations in order,
-  with their running days; trains running on the date come first.
-- `POST /api/chat` takes `{ messages: [{ role, content }] }` and answers with a `text/event-stream` of
-  `activity`, `delta`, `action`, `error` and `done` events.
-- `GET /health` is the deployment health check.
-- Running days come from the feed's calendar (built into `data/network.json.gz`); special trains are
-  also limited to their calendar dates. The coloured map remains a typical-day estimate that ignores
-  running days.
-- `public/map.html` draws the stations with Leaflet on Esri World Light Gray tiles; the slider filters by
-  hours. With a destination it shows the fastest journey and, below it, every direct train (those
-  running on the travel date first, the rest folded under "more on other days"). Each train links to
-  IRCTC's search page (it can't be pre-filled from a link) with a "Copy details" button for the train
-  number, station codes and date; EMU/MEMU/DEMU local trains (numbers starting 6 or 7) say to buy an
-  unreserved ticket at the station or in the RailOne app instead.
-- The travel-time surface is drawn by `public/isochrone.js`: a canvas layer that spreads each
-  reachable station's time about 55 km (adding up to 80 minutes at the edge), takes the lowest time
-  per grid cell and shades it on a continuous YlOrRd ramp over the 1–36 h bands, multiplied over the
-  pale basemap. It redraws on zoom, pan and slider changes, and fades out at the slider's limit.
-- The interface is bilingual. `public/i18n.js` exports `t()`, `applyTranslations()`,
-  `wireLanguageSwitch()` and `onLangChange()`, with English and Hindi tables for the map page and the
-  landing page. The language comes from `?lang=`, then `localStorage` (`railindia-lang`), then the
-  browser; `/api/chat` receives it and the assistant replies in Hindi when the page is Hindi.
-- The landing page (`public/index.html`) follows the layout language of aleria.ai: announcement
-  strip, sticky header, a hero split into copy, screenshot and a numbered index, a four-step
-  walkthrough (`#map`, `#hours`, `#planner`, `#assistant`) with a sticky rail driven by an
-  IntersectionObserver, card grids for uses and audiences, and a dark footer. All its copy is in
-  `public/i18n.js` under `home.*`; `tools/sync-en-keys.py` copies any new English string out of the
-  markup into the `en` table so a missing key can never print as a raw key.
-
-## Demand forecasting and booking chances (`/insights`)
-
-Two models run on the server and are shown on their own page.
-
-**Demand forecasting** (`lib/demand.js`, `GET /api/forecast?from=&to=&horizon=`). Five in-process
-forecasters run over the same daily series for a route: seasonal naive as the baseline, Theta,
-Holt-Winters with a damped trend, ridge regression on calendar features (weekday, season,
-distance to a festival), and a patch-retrieval model that matches the last 28 days against
-windows taken from other routes and reuses their continuations. That last one is a small
-stand-in for a time-series foundation model such as TimesFM or Chronos: no pretrained weights,
-just nearest-neighbour matching, so it also answers on a route with no history of its own. A
-rolling-origin backtest of six folds scores every model with MAE, RMSE, MAPE, MASE and a
-pinball loss, following the benchmark setup in the Grid Dynamics TSFM comparison; the winning
-model supplies the 80% band drawn on the chart.
-
-**Foundation models** (`lib/tsfm.js`). Two things on the page earn the name, and the page says
-exactly what each one is. `GET /api/forecast/llm?from=&to=&horizon=` is the LLMTime recipe
-(Gruver et al., 2023): the last 112 days are rescaled, written out as comma-separated integers
-and the platform language model is asked to continue them, no training and no features. It is
-scored with the same metrics and the same MASE denominator as the leaderboard, on the last two
-folds (each fold is a separate call), and then asked for the forecast itself; the page merges the
-row into the leaderboard when it arrives and tags it `2 folds`. Without `MANUS_API_URL` /
-`MANUS_API_KEY` the endpoint answers 503 and the page leaves the row off.
-
-`GET /api/booking/trajectory` reads the PNR Predict table as time series. For every waiting
-list × class × WL band measured in all five windows (59 series, 6,192 passengers behind the
-target cells), the could-travel rate at 2+ weeks, 1–2 weeks and 3–7 days is the context and the
-1–3 days and under-1-day readings are the targets. Six forecasters compete leave-one-series-out,
-weighted by the passengers in the target cells: persistence (the MASE unit), drift, pooled shift
-(persistence plus the average far-to-near change of the other series), patch retrieval
-(nearest neighbours over the other series' z-normalised contexts), the booking logistic model
-refitted without the held-out series, and the language model continuing all 59 series in one
-batched zero-shot prompt. Scores are MAE and RMSE in percentage points, MASE, the share of
-target cells where the forecast lands inside the published 95% interval, and the share of
-clear moves (≥3 pp) whose direction was called right. On this data the refitted logistic model
-wins (MAE 8.3 pp, 88% inside the CI), pooled shift is second, the LLM and patch retrieval beat
-persistence by about 10%, and drift is worse than doing nothing. `?llm=0` skips the model call.
-
-Chronos, TimesFM and TTM checkpoints need a Python runtime, which this app deliberately does
-not ship. `node tools/export-trajectories.js` writes `data/trajectories.csv` (one row per
-series × step, with `role` = context/target and the passenger weight) so those models can be
-run offline against the same split and compared with the numbers on the page.
-
-**Booking confirmation** (`lib/booking.js`, `GET /api/booking?...`, `GET /api/booking/report`).
-Fitted on measured outcomes, not guesses: PNR Predict's public dataset of 5,952 waitlisted
-passengers on 2,824 waitlists across 1,379 trains, each PNR read before the chart was prepared
-and again after it (CC BY 4.0, cached as `data/waitlist-confirmation-rates.csv`). Its 559 usable
-cells — waiting list × class × time window × WL band, with passenger counts for confirmed, RAC
-and still waitlisted — are fitted with two binomial logistic regressions by IRLS: one for
-travelling at all (CNF or RAC), one for a berth of your own. The fit answers at any WL number
-and lead time, where the published table has steps and hides thin cells, and it is scored by
-four-fold cross-validation over the cells: ROC AUC 0.78, 18% less uncertainty than the overall
-average rate, Brier 0.19, and a mean distance of 7.8 percentage points from the cells with
-enough passengers to publish. `/api/booking` also returns the measured cell the ticket falls in,
-so the smooth estimate always sits beside the raw evidence.
-
-**Building your own dataset.** `tools/collect-availability.js` polls a watchlist of departures at
-T-30, T-15, T-7, T-3, T-1 and on the day, appending each reading to JSONL, and
-`tools/build-training-set.js` joins the pre-chart readings to the post-chart status into the same
-cell schema, so either model can be refitted on data you own. Point `fetchAvailability` at an
-IRCTC availability source and respect its terms. For yearly volumes, such as how many waitlisted
-tickets are auto-cancelled, Ministry of Railways answers in Parliament and RTI replies are the
-primary official sources.
-
-The booking model runs on measured data. Seat demand is not published anywhere, so the forecasting
-series is simulated from the real timetable and the festival calendar; the page says which is
-which, and the forecasting algorithms, backtest and metrics would run unchanged on a real feed.
+Built with [Manus](https://manus.im) · [railindia-v4zcf6q9.manus.space](https://railindia-v4zcf6q9.manus.space)
