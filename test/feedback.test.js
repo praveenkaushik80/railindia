@@ -46,3 +46,23 @@ test('suggestions are appended and read back newest first', async () => {
   assert.equal(items[1].message, 'First one.');
   assert.equal(items[0].email, 'a@b.co');
 });
+
+test('removed suggestions disappear from the list and keep the numbering', async () => {
+  feedback._reset();
+  fs.rmSync(FILE, { force: true });
+  await feedback.add(feedback.validate({ message: 'Keep this one.' }).record);
+  await feedback.add(feedback.validate({ message: 'Remove this one.', email: 'a@b.co' }).record);
+
+  assert.deepEqual(await feedback.remove([2]), [2]);
+  assert.deepEqual(await feedback.remove([2]), [], 'removing twice changes nothing');
+  assert.deepEqual(await feedback.remove([99]), [], 'a number that was never used is ignored');
+
+  const items = await feedback.list();
+  assert.equal(items.length, 1);
+  assert.equal(items[0].message, 'Keep this one.');
+  assert.equal(items[0].seq, 1);
+  assert.ok(!fs.readFileSync(FILE, 'utf8').includes('a@b.co'), 'the text and the address are gone');
+
+  const third = await feedback.add(feedback.validate({ message: 'A later one.' }).record);
+  assert.equal(third.seq, 3, 'a removed suggestion does not free its number');
+});

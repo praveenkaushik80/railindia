@@ -61,7 +61,7 @@
   fitted with two binomial logistic regressions, cross-validated against the cells themselves. The
   page shows the measured cell next to the fitted estimate, and `tools/collect-availability.js`
   plus `tools/build-training-set.js` scaffold a longitudinal collector for your own data.
-- [x] **Audit with tests.** `npm test` runs 49 checks with Node's own runner (no dependencies):
+- [x] **Audit with tests.** `npm test` runs 50 checks with Node's own runner (no dependencies):
   timetable helpers, forecasters, booking model, foundation-model benchmark, every HTTP endpoint
   including its error paths, English/Hindi parity and the data tools on fixtures. Fixes found on
   the way: an unknown waiting-list quota was silently treated as GNWL (now a 400), models that
@@ -101,3 +101,9 @@
   minutes and posts one suggestion. That sits alongside the honeypot field and the limit of five
   posts per visitor per ten minutes, which answers 429 `tooMany`. English and Hindi, covered by
   `test/captcha.test.js` and the HTTP tests, with `tools/smoke-feedback.sh` for the live flow.
+- [x] **Suggestions can be withdrawn.** `node tools/delete-feedback.js <seq…>` takes a suggestion
+  out of the store, so test posts never reach the weekly digest. Because the runtime storage API
+  cannot delete an object, and an overwritten one keeps serving its old bytes from the CDN, the
+  withdrawal is a marker under `private/feedback/v1/removals/`; every reader skips those numbers
+  and the numbering carries on. The four test entries left during development were removed this
+  way, so the first digest starts empty.

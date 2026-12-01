@@ -114,6 +114,20 @@ There is also `GET /api/feedback`, which returns the same list as JSON. It exist
 `RAILINDIA_ADMIN_TOKEN` is set in the environment (otherwise the route answers 404) and needs that
 token as `?token=` or an `X-Admin-Token` header.
 
+Remove one by its number:
+
+```bash
+node tools/delete-feedback.js 3 4        # asks first
+node tools/delete-feedback.js 3 4 --yes
+```
+
+The runtime storage API can write an object but not delete one, and an overwritten object keeps
+serving its old bytes from the CDN for a while, so a withdrawn suggestion is recorded as a small
+marker under `private/feedback/v1/removals/`. Everything that reads suggestions — the digest,
+`tools/read-feedback.js`, `GET /api/feedback` — leaves those numbers out, and numbering carries
+on unchanged. The original object itself is erased only by deleting it in the Dashboard under
+File Storage. With the local JSONL file the line is overwritten in place instead.
+
 ### Weekly digest
 
 `tools/summarize-feedback.js` turns the week's suggestions into a short report grouped by theme:
