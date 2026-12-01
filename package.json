@@ -3,6 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "description": "How far can you go by train from any Indian station? A Chronotrains-style map.",
+  "license": "MIT",
+  "author": "Praveen Kaushik",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/praveenkaushik80/railindia.git"
+  },
   "main": "server.js",
   "engines": {
     "node": ">=20"

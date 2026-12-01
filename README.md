@@ -65,6 +65,14 @@ trajectory exporter on fixture readings.
   always kept, because some carry a seasonal window that has lapsed although the train still runs.
   Rebuild after each feed update. The feed misses some trains (e.g. Vande Bharat 22439 New Delhi–Katra).
 
+## Licence
+
+The code is MIT licensed — see [LICENSE](LICENSE). The bundled data is not ours to relicense:
+the timetable comes from a community GTFS feed with no stated licence, and the waitlist
+outcomes come from PNR Predict under CC BY 4.0, which requires attribution. What applies to
+each file, and to the map tiles and the runtime model endpoint, is set out in
+[DATA-LICENSES.md](DATA-LICENSES.md).
+
 ## Ask RailIndia
 
 The chat panel runs on the platform's built-in AI, so visitors need no API key of their own.
