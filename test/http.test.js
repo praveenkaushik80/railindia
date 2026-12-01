@@ -46,6 +46,21 @@ test('pages are served with HTML and static files with the right types', async (
   assert.equal((await get('/../server.js')).status, 404, 'no path traversal');
 });
 
+test('static files revalidate with an ETag and ignore a cache-busting query', async () => {
+  const first = await fetch(base + '/i18n.js?v=whatever');
+  assert.equal(first.status, 200);
+  const etag = first.headers.get('etag');
+  assert.ok(etag, 'an ETag is sent');
+  assert.match(first.headers.get('cache-control'), /no-cache/);
+  assert.match(await first.text(), /home\.footer\.suggest\.intro/, 'the query does not change the file served');
+
+  const again = await fetch(base + '/i18n.js', { headers: { 'If-None-Match': etag } });
+  assert.equal(again.status, 304, 'an unchanged file revalidates cheaply');
+
+  const changed = await fetch(base + '/i18n.js', { headers: { 'If-None-Match': '"stale"' } });
+  assert.equal(changed.status, 200, 'a stale validator gets the new file');
+});
+
 test('/api/times, /api/direct and /api/journey', async () => {
   assert.equal((await get('/api/times?from=NDLS')).status, 200);
   assert.equal((await get('/api/times?from=ZZZZ')).status, 404);

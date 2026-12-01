@@ -747,7 +747,7 @@
         <div class="suggest">
           <p data-i18n="home.footer.suggest.intro">A missing train, a wrong time, an idea for the map? Leave it here and it reaches us directly.</p>
           <form id="suggestForm" novalidate>
-            <label class="hp" aria-hidden="true">Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+            <label class="hp" aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden">Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
             <input id="suggestEmail" type="email" autocomplete="email" maxlength="200"
                    data-i18n-placeholder="home.footer.suggest.email" placeholder="Your email (optional)"
                    data-i18n-aria-label="home.footer.suggest.email" aria-label="Your email (optional)">
@@ -777,7 +777,7 @@
 
 
 <script type="module">
-  import { applyTranslations, wireLanguageSwitch, t, onLangChange } from '/i18n.js';
+  import { applyTranslations, wireLanguageSwitch, t, onLangChange } from '/i18n.js?v=2026-12-01a';
 
   // Headline numbers come from the timetable the server loaded; the raw values are kept so the
   // language switch can re-format them.

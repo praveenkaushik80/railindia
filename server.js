@@ -58,12 +58,29 @@ function readJsonBody(req) {
 // Friendly URLs for the two pages; everything else is looked up as a file.
 const PAGES = { '/': 'index.html', '/map': 'map.html', '/insights': 'insights.html' };
 
-function serveStatic(res, pathname) {
+// Everything is served `no-cache`, so a browser must revalidate before reusing its copy. An
+// ETag gives it something to revalidate against: unchanged files come back as a cheap 304, and
+// a file changed by a deploy can never be served from a stale cache. Page scripts additionally
+// import `/i18n.js?v=…`, so a browser that ignores revalidation still fetches new translations.
+function serveStatic(req, res, pathname) {
   const file = path.join(PUBLIC, PAGES[pathname] || pathname);
   if (!file.startsWith(PUBLIC + path.sep)) return send(res, 404, 'not found', 'text/plain');
-  fs.readFile(file, (err, data) => {
-    if (err) return send(res, 404, 'not found', 'text/plain');
-    send(res, 200, data, TYPES[path.extname(file)] || 'application/octet-stream');
+  fs.stat(file, (statErr, stat) => {
+    if (statErr || !stat.isFile()) return send(res, 404, 'not found', 'text/plain');
+    const etag = `"${stat.size.toString(16)}-${Math.round(stat.mtimeMs).toString(16)}"`;
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache' });
+      return res.end();
+    }
+    fs.readFile(file, (err, data) => {
+      if (err) return send(res, 404, 'not found', 'text/plain');
+      res.writeHead(200, {
+        'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream',
+        'Cache-Control': 'no-cache',
+        ETag: etag,
+      });
+      res.end(data);
+    });
   });
 }
 
@@ -165,7 +182,7 @@ async function handle(req, res) {
     }
   }
 
-  return serveStatic(res, url.pathname);
+  return serveStatic(req, res, url.pathname);
 }
 
 const server = http.createServer((req, res) => {

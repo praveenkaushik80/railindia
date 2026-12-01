@@ -4,7 +4,7 @@
 // need no API key. This module posts the conversation to /api/chat and renders the
 // server-sent event stream: tool activity, streamed answer text, and map actions.
 
-import { t, getLang } from '/i18n.js';
+import { t, getLang } from '/i18n.js?v=2026-12-01a';
 
 const $ = (id) => document.getElementById(id);
 const app = window.railIndia; // map helpers exposed by index.html

@@ -52,6 +52,20 @@ test('every key referenced by the pages exists in en', () => {
   assert.deepEqual(missing, []);
 });
 
+// A browser that kept an old copy of i18n.js against newer markup would print raw keys on the
+// page, so every importer asks for the same versioned URL and the version moves with the file.
+test('every page imports the same versioned copy of i18n.js', () => {
+  const versions = new Set();
+  for (const file of ['index.html', 'map.html', 'insights.html', 'chat.js']) {
+    const text = fs.readFileSync(path.join(PUB, file), 'utf8');
+    const m = text.match(/from '\/i18n\.js(\?v=[^']+)?'/);
+    assert.ok(m, `${file} imports i18n.js`);
+    assert.ok(m[1], `${file} imports it with a version`);
+    versions.add(m[1]);
+  }
+  assert.equal(versions.size, 1, 'one version everywhere, or the module loads twice');
+});
+
 test('dynamic key families used by the insights page are complete', () => {
   const tsfm = require('../lib/tsfm');
   const demand = require('../lib/demand');

@@ -923,11 +923,14 @@ export function t(key, vars) {
 export const tn = (key, count, vars) => t(`${key}_${count === 1 ? 'one' : 'other'}`, { count, ...vars });
 
 export function applyTranslations(root = document) {
-  root.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
-  root.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
-  root.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
-  root.querySelectorAll('[data-i18n-aria-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel)); });
-  root.querySelectorAll('[data-i18n-title]').forEach((el) => { el.setAttribute('title', t(el.dataset.i18nTitle)); });
+  // If a key is unknown — an older copy of this file against newer markup, say — the English
+  // already written in the markup stays where it is, instead of a raw key appearing on the page.
+  const known = (key) => STRINGS[lang]?.[key] ?? STRINGS.en[key] ?? null;
+  root.querySelectorAll('[data-i18n]').forEach((el) => { if (known(el.dataset.i18n)) el.textContent = t(el.dataset.i18n); });
+  root.querySelectorAll('[data-i18n-html]').forEach((el) => { if (known(el.dataset.i18nHtml)) el.innerHTML = t(el.dataset.i18nHtml); });
+  root.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { if (known(el.dataset.i18nPlaceholder)) el.placeholder = t(el.dataset.i18nPlaceholder); });
+  root.querySelectorAll('[data-i18n-aria-label]').forEach((el) => { if (known(el.dataset.i18nAriaLabel)) el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel)); });
+  root.querySelectorAll('[data-i18n-title]').forEach((el) => { if (known(el.dataset.i18nTitle)) el.setAttribute('title', t(el.dataset.i18nTitle)); });
   document.documentElement.lang = lang;
 }
 
