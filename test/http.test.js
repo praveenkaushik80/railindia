@@ -35,7 +35,7 @@ test('health and stations', async () => {
 });
 
 test('pages are served with HTML and static files with the right types', async () => {
-  for (const p of ['/', '/map', '/insights']) {
+  for (const p of ['/', '/map', '/insights', '/compare']) {
     const r = await get(p);
     assert.equal(r.status, 200, p);
     assert.match(r.type, /text\/html/);
@@ -172,4 +172,22 @@ test('the rate limit answers 429 before anything is stored', async () => {
   }
   assert.equal(last.status, 429);
   assert.equal((await last.json()).error, 'tooMany');
+});
+
+test('/api/compare lists every scored model with accuracy and runtime', async () => {
+  const r = await get('/api/compare');
+  assert.equal(r.status, 200);
+  assert.ok(r.json.models.length >= 10, `${r.json.models.length} models`);
+  assert.equal(r.json.series, 59);
+  for (const m of r.json.models) {
+    for (const k of ['mae', 'rmse', 'withinCi', 'directionHit', 'mase']) {
+      assert.ok(Number.isFinite(m[k]), `${m.id}.${k}`);
+    }
+    assert.equal(typeof m.onLeaderboard, 'boolean', m.id);
+    assert.ok(m.msPerSeries === null || m.msPerSeries >= 0, `${m.id} runtime`);
+  }
+  // Sorted by error, with the persistence baseline scoring exactly 1.
+  const maes = r.json.models.map((m) => m.mae);
+  assert.deepEqual(maes, [...maes].sort((a, b) => a - b));
+  assert.equal(Math.round(r.json.models.find((m) => m.id === 'persistence').mase * 100), 100);
 });

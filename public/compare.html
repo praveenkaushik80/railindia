@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RailIndia — model comparison: accuracy, calibration and CPU cost</title>
+<meta name="description" content="Every forecaster RailIndia has scored on the waitlist trajectory split, compared on MAE, MASE, confidence-interval coverage and CPU runtime per series.">
+<link rel="icon" href="/favicon.png" type="image/png">
+<meta property="og:title" content="RailIndia — model comparison">
+<meta property="og:description" content="MAE, MASE, CI coverage and CPU runtime for every model on the waitlist trajectory benchmark.">
+<meta property="og:type" content="website">
+<style>
+  :root {
+    --bg: #fbfaf8; --card: #fff; --fg: #1d1d1f; --muted: #6b6b70; --line: #e3e1dd;
+    --accent: #1d4ed8; --warm: #cb181d; --deep: #800026; --ink: #121314;
+    --good: #116b3a; --bad: #a1151f;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  img { max-width: 100%; display: block; }
+  h1, h2, h3 { letter-spacing: -0.025em; }
+  .wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
+  section[id] { scroll-margin-top: 90px; }
+  /* ---- header ---- */
+  header.top {
+    position: sticky; top: 0; z-index: 50; background: rgba(251,250,248,.92);
+    backdrop-filter: blur(10px); display: flex; align-items: center; gap: 18px;
+    padding: 14px max(20px, calc((100% - 1180px) / 2)); border-bottom: 1px solid transparent;
+    transition: border-color .2s;
+  }
+  header.top.stuck { border-bottom-color: var(--line); }
+  .mark { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 18px; text-decoration: none; }
+  .mark img { width: 26px; height: 26px; }
+  header nav { margin-left: auto; display: flex; align-items: center; gap: 20px; font-size: 14px; }
+  header nav a { text-decoration: none; color: var(--muted); }
+  header nav a:hover { color: var(--fg); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--card); text-decoration: none; font-weight: 600; font-size: 15px; cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  select { font: inherit; color: inherit; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  select:focus { outline: 2px solid rgba(29,78,216,.35); outline-offset: 1px; }
+  /* ---- hero ---- */
+  .hero { padding: 64px 0 36px; }
+  .eyebrow { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--warm); font-weight: 700; margin: 0 0 14px; }
+  .hero h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.05; margin: 0 0 18px; max-width: 18ch; }
+  .hero .lede { font-size: clamp(17px, 1.6vw, 20px); color: #3a3a3d; max-width: 68ch; margin: 0; }
+  /* ---- panels ---- */
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px; }
+  .panel + .panel { margin-top: 20px; }
+  .sechead { max-width: 64ch; margin-bottom: 22px; }
+  .sechead h2 { font-size: clamp(24px, 3.2vw, 36px); margin: 6px 0 12px; }
+  .sechead p { color: var(--muted); margin: 0; }
+  section { margin-top: 56px; }
+  .figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px; margin-top: 26px; }
+  .fig { border-top: 2px solid var(--ink); padding-top: 10px; }
+  .fig b { display: block; font-size: clamp(24px, 3vw, 34px); letter-spacing: -.03em; line-height: 1.1; }
+  .fig span { font-size: 13px; color: var(--muted); }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 760px; }
+  th, td { text-align: right; padding: 10px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; white-space: nowrap; }
+  thead th { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  tbody tr.win { background: #fff8ec; }
+  tbody tr.off td { color: var(--muted); }
+  tbody tr.base td:first-child { font-weight: 600; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+  .tag { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; margin-left: 8px; white-space: nowrap; }
+  .tag.lead { color: var(--good); border-color: #bfe0cc; }
+  .tag.cmp { color: var(--bad); border-color: #f0cdcd; }
+  canvas { width: 100%; display: block; }
+  .chartbox { margin-top: 10px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); margin-top: 12px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; margin-right: 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .note { margin-top: 28px; padding: 18px 20px; border-left: 3px solid var(--warm); background: #fff6f3; border-radius: 0 12px 12px 0; font-size: 14px; color: #4a3f3b; }
+  .note a { color: var(--accent); }
+  .status { font-size: 14px; color: var(--muted); min-height: 20px; }
+  .reads { margin-top: 18px; }
+  .reads div { display: grid; grid-template-columns: 220px 1fr 60px; align-items: center; gap: 12px; padding: 6px 0; font-size: 14px; }
+  .reads .t { position: relative; height: 9px; background: #f1efeb; border-radius: 5px; }
+  .reads .t i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--good); }
+  .reads b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  footer.foot { background: var(--ink); color: #f3f1ee; margin-top: 70px; padding: 54px 0 30px; }
+  footer.foot .row { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; align-items: baseline; }
+  footer.foot a { color: #cfcac2; text-decoration: none; }
+  footer.foot a:hover { color: #fff; }
+  footer.foot small { color: #8d8880; }
+  @media (max-width: 900px) {
+    .two { grid-template-columns: 1fr; }
+    header nav a:not(.btn) { display: none; }
+    header.top { gap: 10px; padding-inline: 16px; }
+    header nav { gap: 10px; }
+    .mark { font-size: 16px; }
+    .btn.primary { padding: 8px 13px; font-size: 14px; white-space: nowrap; }
+    .lang-pick select { padding: 8px 4px 8px 8px; }
+    .hero { padding: 36px 0 24px; }
+    .panel { padding: 18px; border-radius: 16px; }
+    .reads div { grid-template-columns: 140px 1fr 54px; }
+  }
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <a class="mark" href="/"><img src="/favicon.png" alt=""> RailIndia</a>
+  <nav>
+    <a href="/#steps" data-i18n="home.nav.how">How it works</a>
+    <a href="/insights" data-i18n="cmp.nav.insights">Models</a>
+    <a href="#board" data-i18n="cmp.nav.board">Scoreboard</a>
+    <a href="#charts" data-i18n="cmp.nav.charts">Charts</a>
+    <a class="btn primary" href="/map" data-i18n="home.nav.open">Open the map</a>
+    <span class="lang-pick">
+      <select id="lang" data-lang-switch data-i18n-aria-label="lang.label" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिंदी</option>
+      </select>
+    </span>
+  </nav>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow" data-i18n="cmp.hero.eyebrow">Model comparison</p>
+    <h1 data-i18n="cmp.hero.h1">Accuracy, calibration and what it costs to run.</h1>
+    <p class="lede" data-i18n="cmp.hero.lede">
+      Every forecaster RailIndia has scored on the waitlist trajectory split, on one page: mean
+      absolute error in percentage points, MASE against the persistence baseline, how often the
+      truth lands inside the published confidence interval, and the CPU time one series costs.
+    </p>
+    <div class="figs">
+      <div class="fig"><b id="figModels">—</b><span data-i18n="cmp.fig.models">models scored</span></div>
+      <div class="fig"><b id="figSeries">—</b><span data-i18n="cmp.fig.series">trajectories, leave-one-out</span></div>
+      <div class="fig"><b id="figPax">—</b><span data-i18n="cmp.fig.pax">passengers behind the targets</span></div>
+      <div class="fig"><b id="figBest">—</b><span data-i18n="cmp.fig.best">best MASE</span></div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ board -->
+  <section id="board">
+    <div class="sechead">
+      <p class="eyebrow" data-i18n="cmp.board.eyebrow">The scoreboard</p>
+      <h2 data-i18n="cmp.board.h2">One table, every model.</h2>
+      <p data-i18n="cmp.board.p">
+        Sorted by mean absolute error. Models tagged as shipped are the ones the app actually
+        serves; comparison-only rows were measured once and kept here for the record.
+      </p>
+    </div>
+    <div class="panel">
+      <p class="status" id="status" data-i18n="cmp.status.loading">Scoring every model…</p>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="cmp.th.model">Model</th>
+              <th data-i18n="cmp.th.mae">MAE (pp)</th>
+              <th data-i18n="cmp.th.rmse">RMSE</th>
+              <th data-i18n="cmp.th.mase">MASE</th>
+              <th data-i18n="cmp.th.ci">Inside CI</th>
+              <th data-i18n="cmp.th.dir">Direction</th>
+              <th data-i18n="cmp.th.cpu">CPU per series</th>
+              <th data-i18n="cmp.th.params">Parameters</th>
+            </tr>
+          </thead>
+          <tbody id="boardBody"></tbody>
+        </table>
+      </div>
+      <p class="status" id="boardNote" data-i18n="cmp.board.note">
+        MASE below 1 beats persistence; above 1 the model is worse than repeating the last reading.
+      </p>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ charts -->
+  <section id="charts">
+    <div class="sechead">
+      <p class="eyebrow" data-i18n="cmp.charts.eyebrow">Accuracy against cost</p>
+      <h2 data-i18n="cmp.charts.h2">Cheap models win this benchmark.</h2>
+      <p data-i18n="cmp.charts.p">
+        Left: error against CPU time per series, on a log scale, so a model that is a thousand
+        times slower has to be visibly better to be worth it. Right: scaled error, with the
+        persistence baseline drawn at 1.
+      </p>
+    </div>
+    <div class="two">
+      <div class="panel">
+        <h3 data-i18n="cmp.chart.scatter">Error vs CPU time</h3>
+        <div class="chartbox"><canvas id="scatter"></canvas></div>
+        <div class="legend">
+          <span><i style="background:#116b3a"></i><span data-i18n="cmp.legend.shipped">Shipped in the app</span></span>
+          <span><i style="background:#a1151f"></i><span data-i18n="cmp.legend.compare">Comparison only</span></span>
+        </div>
+      </div>
+      <div class="panel">
+        <h3 data-i18n="cmp.chart.mase">Scaled error (MASE)</h3>
+        <div class="chartbox"><canvas id="bars"></canvas></div>
+        <div class="legend"><span data-i18n="cmp.legend.baseline">Dashed line: persistence baseline at MASE 1.</span></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:20px">
+      <h3 data-i18n="cmp.reads.h3">How often each model produced a usable number</h3>
+      <p class="status" data-i18n="cmp.reads.p">
+        The text models were asked to continue the series as digits. When the reply could not be
+        parsed the series was scored with the last observed value instead, which flatters them.
+      </p>
+      <div class="reads" id="reads"></div>
+    </div>
+    <div class="note">
+      <span data-i18n="cmp.note.text">
+        Timings come from the same machine that serves this page: a shared CPU container, single
+        process, no GPU. In-app models are timed live on each request to this page; stored runs
+        report the time measured when they were run.
+      </span>
+      <span id="srcNote"></span>
+    </div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="wrap row">
+    <div><a href="/" data-i18n="ml.foot.home">RailIndia home</a> · <a href="/insights" data-i18n="cmp.nav.insights">Models</a> · <a href="/map" data-i18n="ml.foot.map">The map</a> · <a href="/#faq" data-i18n="ml.foot.faq">FAQ</a></div>
+    <small data-i18n="cmp.foot.meta">Scores are recomputed on the server from the published trajectory table.</small>
+  </div>
+</footer>
+<script type="module">
+import { t, applyTranslations, wireLanguageSwitch, onLangChange, getLang } from '/i18n.js?v=2026-12-01a';
+applyTranslations();
+wireLanguageSwitch();
+const $ = (id) => document.getElementById(id);
+const loc = () => (getLang() === 'hi' ? 'hi-IN' : 'en-IN');
+const fmt = (n, d = 2) => Number(n).toLocaleString(loc(), { minimumFractionDigits: d, maximumFractionDigits: d });
+const int = (n) => Math.round(n).toLocaleString(loc());
+const pct = (n) => `${Math.round(n * 100)}%`;
+addEventListener('scroll', () => document.querySelector('header.top').classList.toggle('stuck', scrollY > 8), { passive: true });
+
+const COLORS = {
+  logistic_model: '#1d4ed8', pooled_shift: '#047857', patch_retrieval: '#b45309',
+  persistence: '#6b6b70', drift: '#9ca3af', llm_zero_shot: '#be185d',
+  chronos_bolt_tiny: '#7c3aed', chronos_bolt_small: '#a78bfa',
+  gpt2_124m: '#cb181d', smollm2_135m: '#e06c3b', smollm2_360m: '#d1a21a',
+  minimind2_small: '#8a5a06',
+};
+const colorOf = (id) => COLORS[id] || '#6b6b70';
+// Milliseconds, but a sub-millisecond model should not read as "0".
+const ms = (v) => (v === null || v === undefined ? '—'
+  : v >= 100 ? `${int(v)} ms` : v >= 1 ? `${fmt(v, 1)} ms` : `${fmt(v, 3)} ms`);
+const params = (m) => (m.offline && m.offline.parameters
+  ? `${fmt(m.offline.parameters / 1e6, m.offline.parameters < 1e8 ? 1 : 0)}M`
+  : m.id === 'llm_zero_shot' ? t('cmp.cell.hosted') : t('cmp.cell.none'));
+
+function prep(canvas, height) {
+  const dpr = devicePixelRatio || 1;
+  const w = canvas.clientWidth || canvas.parentElement.clientWidth;
+  canvas.width = w * dpr; canvas.height = height * dpr;
+  canvas.style.height = height + 'px';
+  const c = canvas.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, w, height);
+  return { c, w, h: height };
+}
+
+let data = null;
+
+function renderTable() {
+  const best = Math.min(...data.models.map((m) => m.mae));
+  $("boardBody").innerHTML = data.models.map((m) => {
+    const cls = [m.mae === best ? 'win' : '', m.onLeaderboard ? '' : 'off', m.id === 'persistence' ? 'base' : ''].filter(Boolean).join(' ');
+    const tag = m.onLeaderboard
+      ? `<span class="tag lead">${t('cmp.tag.shipped')}</span>`
+      : `<span class="tag cmp">${t('cmp.tag.compare')}</span>`;
+    return `<tr class="${cls}">
+      <td><span class="dot" style="background:${colorOf(m.id)}"></span>${t('ml.model.' + m.id)}${tag}</td>
+      <td>${fmt(m.mae, 1)}</td>
+      <td>${fmt(m.rmse, 1)}</td>
+      <td>${fmt(m.mase, 2)}</td>
+      <td>${pct(m.withinCi)}</td>
+      <td>${pct(m.directionHit)}</td>
+      <td>${ms(m.msPerSeries)}</td>
+      <td>${params(m)}</td>
+    </tr>`;
+  }).join('');
+  const top = data.models[0];
+  $('figModels').textContent = int(data.models.length);
+  $('figSeries').textContent = int(data.series);
+  $('figPax').textContent = int(data.targetPassengers);
+  $('figBest').textContent = fmt(top.mase, 2);
+  $('status').textContent = t('cmp.status.done', { n: data.models.length, series: data.series });
+  $('srcNote').innerHTML = ` ${t('cmp.note.source')} <a href="${data.source.url}" target="_blank" rel="noopener">${data.source.name}</a> (${data.source.window}).`;
+}
+
+function renderScatter() {
+  const rows = data.models.filter((m) => m.msPerSeries !== null && m.msPerSeries !== undefined);
+  const { c, w, h } = prep($('scatter'), 300);
+  const L = 46, R = 14, T = 14, B = 34;
+  // A log scale spans 0.02 ms to 1 s; anything faster is clamped to the left edge.
+  const lo = Math.log10(0.02), hi = Math.log10(2000);
+  const maes = rows.map((m) => m.mae);
+  const yMax = Math.max(...maes) * 1.1, yMin = Math.min(...maes) * 0.85;
+  const X = (v) => L + (Math.min(hi, Math.max(lo, Math.log10(Math.max(v, 0.02)))) - lo) / (hi - lo) * (w - L - R);
+  const Y = (v) => T + (1 - (v - yMin) / (yMax - yMin)) * (h - T - B);
+  c.strokeStyle = '#e3e1dd'; c.fillStyle = '#6b6b70'; c.font = '11px system-ui'; c.lineWidth = 1;
+  for (const e of [-1, 0, 1, 2, 3]) {
+    const x = X(Math.pow(10, e));
+    c.beginPath(); c.moveTo(x, T); c.lineTo(x, h - B); c.stroke();
+    c.textAlign = 'center';
+    c.fillText(Math.pow(10, e) >= 1 ? `${Math.pow(10, e)} ms` : '0.1 ms', x, h - B + 15);
+  }
+  c.textAlign = 'right';
+  for (let i = 0; i <= 3; i++) {
+    const v = yMin + (yMax - yMin) * i / 3, y = Y(v);
+    c.strokeStyle = '#f1efeb'; c.beginPath(); c.moveTo(L, y); c.lineTo(w - R, y); c.stroke();
+    c.fillText(fmt(v, 0), L - 6, y + 4);
+  }
+  c.textAlign = 'center';
+  c.fillText(t('cmp.axis.cpu'), (L + w - R) / 2, h - 4);
+  // Labels are nudged apart so the fast, cheap models at the left stay readable.
+  const placed = [];
+  for (const m of rows) {
+    const x = X(m.msPerSeries), y = Y(m.mae);
+    c.fillStyle = colorOf(m.id);
+    c.beginPath(); c.arc(x, y, 6, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = m.onLeaderboard ? '#116b3a' : '#a1151f';
+    c.lineWidth = 2; c.stroke();
+    c.fillStyle = '#1d1d1f'; c.font = '11px system-ui';
+    const right = x > w - 150;
+    let ly = y + 4;
+    while (placed.some((p) => Math.abs(p.x - x) < 120 && Math.abs(p.y - ly) < 12)) ly += 12;
+    placed.push({ x, y: ly });
+    c.textAlign = right ? 'right' : 'left';
+    c.fillText(t('ml.model.' + m.id), x + (right ? -10 : 10), ly);
+  }
+}
+
+function renderBars() {
+  const rows = data.models;
+  const rowH = 22;
+  const { c, w, h } = prep($('bars'), rows.length * rowH + 34);
+  const L = Math.min(210, w * 0.5), R = 44;
+  const max = Math.max(1.2, ...rows.map((m) => m.mase)) * 1.05;
+  const X = (v) => L + (v / max) * (w - L - R);
+  c.font = '12px system-ui';
+  // Names are shortened rather than allowed to run off the left edge.
+  const label = (s) => {
+    if (c.measureText(s).width <= L - 14) return s;
+    let out = s;
+    while (out.length > 4 && c.measureText(out + '…').width > L - 14) out = out.slice(0, -1);
+    return out + '…';
+  };
+  rows.forEach((m, i) => {
+    const y = i * rowH + 12;
+    c.fillStyle = '#6b6b70'; c.textAlign = 'right';
+    c.fillText(label(t('ml.model.' + m.id)), L - 10, y + 11);
+    c.fillStyle = '#f1efeb';
+    c.fillRect(L, y + 3, w - L - R, 11);
+    c.fillStyle = colorOf(m.id);
+    c.fillRect(L, y + 3, X(m.mase) - L, 11);
+    c.fillStyle = m.mase <= 1 ? '#116b3a' : '#a1151f'; c.textAlign = 'left';
+    c.fillText(fmt(m.mase, 2), X(m.mase) + 6, y + 13);
+  });
+  const bx = X(1);
+  c.strokeStyle = '#1d1d1f'; c.setLineDash([4, 3]); c.lineWidth = 1;
+  c.beginPath(); c.moveTo(bx, 6); c.lineTo(bx, rows.length * rowH + 10); c.stroke();
+  c.setLineDash([]);
+  c.fillStyle = '#6b6b70'; c.textAlign = 'center'; c.font = '11px system-ui';
+  c.fillText(t('cmp.axis.baseline'), bx, rows.length * rowH + 26);
+}
+
+function renderReads() {
+  const rows = data.models.filter((m) => m.offline && m.offline.unreadable !== null && m.offline.unreadable !== undefined);
+  $('reads').innerHTML = rows.map((m) => {
+    const ok = Math.max(0, m.scored - m.offline.unreadable);
+    const share = m.scored ? ok / m.scored : 0;
+    return `<div>
+      <span>${t('ml.model.' + m.id)}</span>
+      <span class="t"><i style="width:${(share * 100).toFixed(1)}%;background:${colorOf(m.id)}"></i></span>
+      <b>${pct(share)}</b>
+    </div>`;
+  }).join('');
+}
+
+function renderAll() {
+  if (!data) return;
+  renderTable();
+  renderScatter();
+  renderBars();
+  renderReads();
+}
+
+async function load() {
+  try {
+    const r = await fetch('/api/compare');
+    data = await r.json();
+    renderAll();
+  } catch (e) {
+    $('status').textContent = t('cmp.status.failed');
+  }
+}
+load();
+onLangChange(renderAll);
+let resizeTimer;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderAll, 150); });
+</script>
+</body>
+</html>

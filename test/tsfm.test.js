@@ -116,3 +116,25 @@ test('LLM zero-shot trajectories join the benchmark', { skip: !live, timeout: 12
   assert.ok(row.scored >= 40, `scored ${row.scored} series`);
   assert.ok(row.mae > 0 && row.mae < 25, `MAE ${row.mae}`);
 });
+
+test('cpuComparison covers leaderboard and comparison-only models alike', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const c = tsfm.cpuComparison();
+  const ids = c.models.map((m) => m.id);
+  assert.ok(ids.includes('persistence') && ids.includes('chronos_bolt_tiny'));
+  assert.ok(ids.includes('gpt2_124m'), 'a comparison-only text model is listed');
+  assert.equal(new Set(ids).size, ids.length, 'no duplicate rows');
+  // Comparison-only runs are kept off the in-app leaderboard.
+  const board = tsfm.trajectoryBenchmark().models.map((m) => m.id);
+  for (const m of c.models) {
+    assert.equal(board.includes(m.id), m.onLeaderboard, m.id);
+    assert.ok(Number.isFinite(m.mae) && Number.isFinite(m.mase), m.id);
+    assert.ok(m.withinCi >= 0 && m.withinCi <= 1, m.id);
+  }
+  // Every row needs a name on the page, in both languages.
+  const i18n = fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n.js'), 'utf8');
+  for (const id of ids) {
+    assert.equal(i18n.split(`'ml.model.${id}'`).length - 1, 2, `ml.model.${id} in en and hi`);
+  }
+});

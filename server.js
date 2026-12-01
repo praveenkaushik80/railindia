@@ -56,8 +56,10 @@ function readJsonBody(req) {
   });
 }
 
-// Friendly URLs for the two pages; everything else is looked up as a file.
-const PAGES = { '/': 'index.html', '/map': 'map.html', '/insights': 'insights.html' };
+// Friendly URLs for the pages; everything else is looked up as a file.
+const PAGES = {
+  '/': 'index.html', '/map': 'map.html', '/insights': 'insights.html', '/compare': 'compare.html',
+};
 
 // Everything is served `no-cache`, so a browser must revalidate before reusing its copy. An
 // ETag gives it something to revalidate against: unchanged files come back as a cheap 304, and
@@ -118,6 +120,8 @@ async function handle(req, res) {
     return send(res, out.error ? 400 : 200, JSON.stringify(out));
   }
   if (url.pathname === '/api/booking/report') return send(res, 200, JSON.stringify(booking.report()));
+  // Every model ever scored on the trajectory split, with what each one costs to run.
+  if (url.pathname === '/api/compare') return send(res, 200, JSON.stringify(tsfm.cpuComparison()));
   // Chart-approach trajectories from the PNR Predict table: six forecasters, leave-one-series-out.
   if (url.pathname === '/api/booking/trajectory') {
     const withLlm = url.searchParams.get('llm') !== '0';

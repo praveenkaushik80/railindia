@@ -12,6 +12,8 @@
 // Add `--save <id>` to keep a result for good: its forecasts are written into
 // data/offline-forecasts.json under that id, and lib/tsfm.js then scores it as an ordinary
 // competitor on /insights, labelled as an offline run. Only one result file at a time.
+// Add `--compare-only` to keep a run that should not join the leaderboard — a model that was
+// tried and lost. It is still scored and shown on /compare.
 
 const fs = require('fs');
 const path = require('path');
@@ -20,7 +22,7 @@ const tsfm = require('../lib/tsfm');
 const OFFLINE_FILE = path.join(__dirname, '..', 'data', 'offline-forecasts.json');
 const pct = (x) => (x === null || x === undefined ? '    —' : `${(100 * x).toFixed(0)}%`.padStart(5));
 
-function save(id, data, preds, series) {
+function save(id, data, preds, series, compareOnly) {
   let doc = { note: 'Forecasts from models that need a runtime this app does not ship. See tools/chronos-trajectories.py.', models: [] };
   try { doc = JSON.parse(fs.readFileSync(OFFLINE_FILE, 'utf8')); } catch { /* first one */ }
   const entry = {
@@ -31,18 +33,21 @@ function save(id, data, preds, series) {
     device: data.device || 'cpu',
     seconds: Number.isFinite(data.seconds) ? data.seconds : null,
     secondsPerSeries: Number.isFinite(data.seconds_per_series) ? data.seconds_per_series : null,
+    unreadable: Number.isFinite(data.unparseable) ? data.unparseable : null,
+    ...(compareOnly ? { compareOnly: true } : {}),
     ran: new Date().toISOString().slice(0, 10),
     predictions: Object.fromEntries(series.map((s) => [s.key, (preds.get(s.key) || []).map((v) => Math.round(v * 100) / 100)])),
   };
   doc.models = (doc.models || []).filter((m) => m.id !== id).concat([entry]);
   fs.writeFileSync(OFFLINE_FILE, JSON.stringify(doc, null, 1) + '\n');
-  console.log(`\nsaved "${id}" to data/offline-forecasts.json — it now competes on /insights`);
+  console.log(`\nsaved "${id}" to data/offline-forecasts.json — ${compareOnly ? 'shown on /compare only' : 'it now competes on /insights'}`);
 }
 
 (async () => {
   const argv = process.argv.slice(2);
   const saveAt = argv.indexOf('--save');
   const saveAs = saveAt === -1 ? null : argv[saveAt + 1];
+  const compareOnly = argv.includes('--compare-only');
   const files = argv.filter((a, i) => !a.startsWith('-') && i !== saveAt + 1);
   if (!files.length) {
     console.error('usage: node tools/score-external-trajectories.js <results.json> [...]');
@@ -92,7 +97,7 @@ function save(id, data, preds, series) {
         console.error(`not saved: ${missing} of ${series.length} series have no forecast`);
         process.exitCode = 1;
       } else {
-        save(saveAs, data, preds, series);
+        save(saveAs, data, preds, series, compareOnly);
       }
     }
   }

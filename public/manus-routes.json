@@ -1,1 +1,1 @@
-{"routes":[{"path":"/","title":"RailIndia"},{"path":"/map","title":"Map and journey planner"}]}
+{"routes":[{"path":"/","title":"RailIndia"},{"path":"/map","title":"Map and journey planner"},{"path":"/insights","title":"Forecasting and booking models"},{"path":"/compare","title":"Model comparison"}]}

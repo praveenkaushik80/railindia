@@ -15,6 +15,7 @@
   <a href="https://railindia-v4zcf6q9.manus.space">🌐 Live site</a>&nbsp; • &nbsp;
   <a href="https://railindia-v4zcf6q9.manus.space/map">🗺️ Map</a>&nbsp; • &nbsp;
   <a href="https://railindia-v4zcf6q9.manus.space/insights">📊 Insights</a>&nbsp; • &nbsp;
+  <a href="https://railindia-v4zcf6q9.manus.space/compare">⚖️ Model comparison</a>&nbsp; • &nbsp;
   <a href="#quickstart">⚡ Quickstart</a>&nbsp; • &nbsp;
   <a href="#benchmarks">🧪 Benchmarks</a>&nbsp;
 </h4>
@@ -186,12 +187,13 @@ exists in one language but not the other.
 
 </details>
 
-## Step 4: Run the models (`/insights`)
+## Step 4: Run the models (`/insights`, `/compare`)
 
 ```bash
 curl 'http://localhost:3000/api/forecast?from=NDLS&to=MMCT&horizon=14'
 curl 'http://localhost:3000/api/booking?wl=12&class=SL&quota=GNWL&days=7'
 curl 'http://localhost:3000/api/booking/trajectory'
+curl 'http://localhost:3000/api/compare'
 ```
 
 <details>
@@ -379,7 +381,7 @@ npm test              # node --test, no dependencies; ~10 s
 npm run test:offline  # the same without the language-model calls
 ```
 
-50 checks: timetable helpers, the forecasters (shape, determinism, metric arithmetic, leaderboard
+53 checks: timetable helpers, the forecasters (shape, determinism, metric arithmetic, leaderboard
 ordering), the booking model (monotone in the WL number, berth never above travel, no-RAC
 classes, observed-cell lookup, validation, cross-validated quality floors), the LLMTime encoding
 and trajectory benchmark, every HTTP endpoint including its 400/404/405/429/503 paths and path

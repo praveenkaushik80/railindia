@@ -61,7 +61,7 @@
   fitted with two binomial logistic regressions, cross-validated against the cells themselves. The
   page shows the measured cell next to the fitted estimate, and `tools/collect-availability.js`
   plus `tools/build-training-set.js` scaffold a longitudinal collector for your own data.
-- [x] **Audit with tests.** `npm test` runs 51 checks with Node's own runner (no dependencies):
+- [x] **Audit with tests.** `npm test` runs 53 checks with Node's own runner (no dependencies):
   timetable helpers, forecasters, booking model, foundation-model benchmark, every HTTP endpoint
   including its error paths, English/Hindi parity and the data tools on fixtures. Fixes found on
   the way: an unknown waiting-list quota was silently treated as GNWL (now a 400), models that
@@ -118,3 +118,13 @@
   `tools/score-external-trajectories.js --save` stores such a run in `data/offline-forecasts.json`,
   and `lib/tsfm.js` scores it on `/insights` with the same code and weights as every other row,
   tagged as an offline run with its model, size and date. English and Hindi.
+- [x] **Model comparison page at `/compare`.** One table for every forecaster ever scored on the
+  waitlist trajectory split — MAE in percentage points, RMSE, MASE against persistence, how often
+  the truth lands inside the published confidence interval, direction accuracy, CPU milliseconds
+  per series and parameter count — with the in-app models timed live on each request and the
+  stored CPU runs reporting the time measured when they ran. Two hand-drawn canvas charts show
+  error against CPU time on a log scale and scaled error against the baseline at 1, and a third
+  panel shows how often each text model actually produced a readable number. The five runs that
+  lost to persistence (Chronos-Bolt small, GPT-2 124M, SmolLM2 135M/360M, MiniMind2-Small) are
+  kept as comparison-only rows so the negative result stays visible without polluting the
+  leaderboard. `GET /api/compare`, English and Hindi.

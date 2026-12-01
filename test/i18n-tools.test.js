@@ -40,7 +40,7 @@ test('placeholders and HTML tags survive translation', () => {
 
 test('every key referenced by the pages exists in en', () => {
   const missing = [];
-  for (const file of ['index.html', 'map.html', 'insights.html']) {
+  for (const file of ['index.html', 'map.html', 'insights.html', 'compare.html']) {
     const html = fs.readFileSync(path.join(PUB, file), 'utf8');
     for (const m of html.matchAll(/data-i18n(?:-[a-z-]+)?="([^"]+)"/g)) if (!(m[1] in en)) missing.push(`${file}:${m[1]}`);
     for (const m of html.matchAll(/\bt\('([^']+)'/g)) if (!m[1].endsWith('.') && !(m[1] in en)) missing.push(`${file}:${m[1]}`); // prefixes are checked below
@@ -56,7 +56,7 @@ test('every key referenced by the pages exists in en', () => {
 // page, so every importer asks for the same versioned URL and the version moves with the file.
 test('every page imports the same versioned copy of i18n.js', () => {
   const versions = new Set();
-  for (const file of ['index.html', 'map.html', 'insights.html', 'chat.js']) {
+  for (const file of ['index.html', 'map.html', 'insights.html', 'compare.html', 'chat.js']) {
     const text = fs.readFileSync(path.join(PUB, file), 'utf8');
     const m = text.match(/from '\/i18n\.js(\?v=[^']+)?'/);
     assert.ok(m, `${file} imports i18n.js`);
