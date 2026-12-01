@@ -13,6 +13,9 @@ const STRINGS = {
     // ---- Insights page: forecasting and booking chances ----
     'ml.family.llm': 'LLM, zero-shot',
     'ml.model.llm_zero_shot': 'LLM zero-shot (LLMTime)',
+    'ml.model.chronos_bolt_tiny': 'Chronos-Bolt tiny (offline, CPU)',
+    'ml.traj.offlineTag': 'offline run',
+    'ml.traj.offlineTitle': '{model}, run on a CPU outside the app on {ran}; the forecasts are stored and scored here.',
     'ml.model.persistence': 'Persistence',
     'ml.model.drift': 'Drift',
     'ml.model.pooled_shift': 'Pooled shift',
@@ -36,7 +39,7 @@ const STRINGS = {
     'ml.traj.dir': 'Direction right',
     'ml.traj.gain': 'vs persistence',
     'ml.traj.example': 'Series',
-    'ml.method.p5': '<strong>Foundation models, honestly labelled.</strong> Two things here deserve the name. The language model is used zero-shot the way the LLMTime paper does it: the series is rescaled, written out as integers and the model is asked to continue it, with no training and no features; it is scored on the same folds as the other models and on the chart-approach trajectories above. The patch-retrieval model imitates how a pretrained forecaster answers, by matching the recent shape against a library of other series. Chronos, TimesFM and TTM checkpoints need a Python runtime, which this app deliberately does not ship; the trajectory series are exported in a shape those models accept, so the comparison can be extended offline.',
+    'ml.method.p5': '<strong>Foundation models, honestly labelled.</strong> Two things here deserve the name. The language model is used zero-shot the way the LLMTime paper does it: the series is rescaled, written out as integers and the model is asked to continue it, with no training and no features; it is scored on the same folds as the other models and on the chart-approach trajectories above. The patch-retrieval model imitates how a pretrained forecaster answers, by matching the recent shape against a library of other series. Chronos, TimesFM and TTM checkpoints need a Python runtime, which this app deliberately does not ship, so they compete offline instead: <code>tools/chronos-trajectories.py</code> runs Chronos-Bolt tiny (9M parameters) on a plain CPU over the exported series, and its forecasts are stored in <code>data/offline-forecasts.json</code> and scored here by the same code, on the same series and weights, as every row above. Small general-purpose language models were tried the same way and all of them did worse than carrying the last value forward.',
     // ---- Insights page: forecasting and booking chances ----
     'ml.booking.berth': 'A berth of your own: {n}%. The rest of those travelling are on RAC.',
     'ml.booking.noRac': 'This class has no RAC, so travelling means a seat of your own.',
@@ -462,6 +465,9 @@ const STRINGS = {
     'ml.index.6.desc': 'भाषा मॉडल एक फ़ाउंडेशन फ़ोरकास्टर के रूप में: यह सीरीज़ को अंकों की तरह पढ़कर बिना किसी ट्रेनिंग के उसे आगे बढ़ाता है, दोनों कामों में।',
     'ml.family.llm': 'LLM, ज़ीरो-शॉट',
     'ml.model.llm_zero_shot': 'LLM ज़ीरो-शॉट (LLMTime)',
+    'ml.model.chronos_bolt_tiny': 'Chronos-Bolt tiny (ऑफ़लाइन, CPU)',
+    'ml.traj.offlineTag': 'ऑफ़लाइन रन',
+    'ml.traj.offlineTitle': '{model}, {ran} को ऐप के बाहर CPU पर चलाया गया; उसके पूर्वानुमान यहाँ संग्रहीत और मूल्यांकित हैं।',
     'ml.model.persistence': 'पर्सिस्टेंस',
     'ml.model.drift': 'ड्रिफ़्ट',
     'ml.model.pooled_shift': 'पूल्ड शिफ़्ट',
@@ -485,7 +491,7 @@ const STRINGS = {
     'ml.traj.dir': 'दिशा सही',
     'ml.traj.gain': 'पर्सिस्टेंस की तुलना में',
     'ml.traj.example': 'श्रृंखला',
-    'ml.method.p5': '<strong>फ़ाउंडेशन मॉडल, ईमानदारी से लेबल किए गए।</strong> यहाँ दो चीज़ें इस नाम की हकदार हैं। भाषा मॉडल का उपयोग ज़ीरो-शॉट, ठीक LLMTime पेपर की तरह किया गया है: श्रृंखला को फिर से स्केल किया जाता है, पूर्णांकों के रूप में लिखा जाता है और मॉडल से उसे आगे बढ़ाने को कहा जाता है, बिना किसी प्रशिक्षण और बिना किसी फ़ीचर के; इसका मूल्यांकन बाकी मॉडलों वाले उन्हीं फ़ोल्ड पर और ऊपर दिए गए चार्ट-क्रम प्रक्षेप-पथों पर किया गया है। पैच रिट्रीवल मॉडल इस बात की नकल करता है कि एक पूर्व-प्रशिक्षित पूर्वानुमानक कैसे उत्तर देता है, हाल के आकार को अन्य श्रृंखलाओं की लाइब्रेरी से मिलाकर। Chronos, TimesFM और TTM चेकपॉइंट के लिए Python रनटाइम चाहिए, जो यह ऐप जान-बूझकर साथ नहीं देता; प्रक्षेप-पथ श्रृंखलाएँ उसी रूप में निर्यात की जाती हैं जिसे वे मॉडल स्वीकार करते हैं, ताकि तुलना को ऑफ़लाइन आगे बढ़ाया जा सके।',
+    'ml.method.p5': '<strong>फ़ाउंडेशन मॉडल, ईमानदारी से लेबल किए गए।</strong> यहाँ दो चीज़ें इस नाम की हकदार हैं। भाषा मॉडल का उपयोग ज़ीरो-शॉट, ठीक LLMTime पेपर की तरह किया गया है: श्रृंखला को फिर से स्केल किया जाता है, पूर्णांकों के रूप में लिखा जाता है और मॉडल से उसे आगे बढ़ाने को कहा जाता है, बिना किसी प्रशिक्षण और बिना किसी फ़ीचर के; इसका मूल्यांकन बाकी मॉडलों वाले उन्हीं फ़ोल्ड पर और ऊपर दिए गए चार्ट-क्रम प्रक्षेप-पथों पर किया गया है। पैच रिट्रीवल मॉडल इस बात की नकल करता है कि एक पूर्व-प्रशिक्षित पूर्वानुमानक कैसे उत्तर देता है, हाल के आकार को अन्य श्रृंखलाओं की लाइब्रेरी से मिलाकर। Chronos, TimesFM और TTM चेकपॉइंट के लिए Python रनटाइम चाहिए, जो यह ऐप जान-बूझकर साथ नहीं देता, इसलिए वे ऑफ़लाइन मुक़ाबला करते हैं: <code>tools/chronos-trajectories.py</code> निर्यात की गई श्रृंखलाओं पर Chronos-Bolt tiny (9M पैरामीटर) को सामान्य CPU पर चलाता है, और उसके पूर्वानुमान <code>data/offline-forecasts.json</code> में रखे जाकर यहीं उसी कोड से, उन्हीं श्रृंखलाओं और भारों पर, ऊपर की हर पंक्ति की तरह मूल्यांकित होते हैं। छोटे सामान्य-उद्देश्य भाषा मॉडल भी इसी तरह आज़माए गए और वे सभी अंतिम मान को आगे बढ़ाने से भी ख़राब रहे।',
     // ---- Insights page: measured booking data ----
     'ml.booking.berth': 'अपनी बर्थ मिलने की संभावना: {n}%। बाकी यात्री RAC पर रहते हैं।',
     'ml.booking.noRac': 'इस श्रेणी में RAC नहीं होता, इसलिए यात्रा का मतलब है अपनी सीट मिलना।',

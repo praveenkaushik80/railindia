@@ -313,6 +313,48 @@ weighted by passengers.
 The refitted logistic model wins on every column, pooled shift is second, the language model and
 patch retrieval beat persistence by 14% and 8%, and drift is worse than doing nothing.
 
+### Models that run on your CPU
+
+Pretrained checkpoints need a Python runtime, which the app deliberately does not ship, so they
+compete offline: a script forecasts the exported series, `tools/score-external-trajectories.js`
+stores the result in `data/offline-forecasts.json`, and `lib/tsfm.js` scores it on the live page
+with the same code, series and weights as every other row.
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install transformers chronos-forecasting
+
+python3 tools/chronos-trajectories.py --model amazon/chronos-bolt-tiny --out results/chronos.json
+node tools/score-external-trajectories.js results/chronos.json --save chronos_bolt_tiny
+```
+
+**A real time-series foundation model earns its place.** Chronos-Bolt tiny is 9M parameters,
+answers all 59 series in about a second on a plain CPU (~1 ms each), needs no prompt, and lands
+at **MAE 10.5 pp, MASE 0.84, 67% inside the CI** — ahead of patch retrieval and of the cloud
+language model, behind only the two models fitted on this dataset. It ships as the
+`chronos_bolt_tiny` row, tagged as an offline run with the date it was produced.
+
+**Small general-purpose language models do not.** The checkpoints in the
+[MicroLLM lab](https://github.com/robss2020/microllm-lab) are 26M–360M text models, not
+forecasters; asked for the same continuations through the LLMTime recipe
+(`tools/micro-llm-trajectories.py`), every one of them was worse than carrying the last value
+forward:
+
+| Model | Params | MAE (pp) | MASE | Unreadable answers | CPU time |
+|---|---:|---:|---:|---:|---:|
+| Chronos-Bolt tiny *(a real TSFM, for scale)* | 9M | 10.5 | **0.84** | 0 | 0.001 s/series |
+| Persistence *(baseline)* | — | 12.5 | 1.00 | — | — |
+| GPT-2 124M | 124M | 14.4 | 1.15 | 49/59 | 0.36 s/series |
+| SmolLM2 135M Instruct | 135M | 17.9 | 1.43 | 3/59 | 0.84 s/series |
+| MiniMind2 Small | 26M | 18.0 | 1.44 | 39/59 | 0.19 s/series |
+| SmolLM2 360M Instruct | 360M | 22.1 | 1.77 | 8/59 | 0.85 s/series |
+
+The failure is not subtle: GPT-2 and MiniMind2 mostly emit text with no usable number in it (the
+scorer then falls back to persistence for that series, which flatters them), and the SmolLM2
+models answer confidently with numbers that ignore the trend. Bigger did not help — 360M was the
+worst of the four. A 135M text model cannot do the arithmetic this task needs, which is exactly
+what the MicroLLM lab says about its own checkpoints; a 9M model pretrained on time series can.
+
 Scores are MAE and RMSE in percentage points, MASE, the share of target cells landing inside the
 published 95% interval, and the share of clear moves (≥3 pp) whose direction was called right.
 `?llm=0` skips the model call.

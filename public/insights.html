@@ -753,7 +753,7 @@ async function loadReport() {
 let trajData = null;
 const TR_COLORS = {
   persistence: '#b9b4ac', drift: '#9b968e', pooled_shift: '#a1460b', patch_retrieval: '#1d4ed8',
-  logistic_model: '#116b3a', llm_zero_shot: '#cb181d',
+  logistic_model: '#116b3a', llm_zero_shot: '#cb181d', chronos_bolt_tiny: '#7c3aed',
 };
 
 async function loadTrajectory() {
@@ -780,7 +780,7 @@ function renderTrajectory() {
   const pct = (x) => (x === null ? '—' : Math.round(x * 100) + '%');
   $('trBoard').querySelector('tbody').innerHTML = d.models.map((m, i) => `
     <tr class="${i === 0 ? 'win' : ''}">
-      <td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${TR_COLORS[m.id]};margin-right:6px"></i>${t('ml.model.' + m.id)}<span class="tag">${t('ml.family.' + m.family)}</span></td>
+      <td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${TR_COLORS[m.id]};margin-right:6px"></i>${t('ml.model.' + m.id)}<span class="tag">${t('ml.family.' + m.family)}</span>${m.offline ? ' <span class="tag" title="' + t('ml.traj.offlineTitle', { model: m.offline.model, ran: m.offline.ran }) + '">' + t('ml.traj.offlineTag') + '</span>' : ''}</td>
       <td>${fmt(m.mae, 1)}</td><td>${fmt(m.rmse, 1)}</td><td>${fmt(m.mase, 2)}</td>
       <td>${pct(m.withinCi)}</td><td>${pct(m.directionHit)}</td>
       <td style="color:${m.gain > 0 ? 'var(--good)' : 'var(--muted)'}">${m.gain > 0 ? '−' : m.gain < 0 ? '+' : ''}${fmt(Math.abs(m.gain), 1)}%</td>

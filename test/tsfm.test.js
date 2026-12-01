@@ -2,6 +2,8 @@
 // parts are exercised only when the platform LLM is configured.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const tsfm = require('../lib/tsfm');
 const net = require('../lib/network');
@@ -30,7 +32,8 @@ test('trajectories: every series has five windows far-to-near with rates in 0..1
 
 test('trajectory benchmark: persistence is the MASE unit and the learned models beat it', () => {
   const b = tsfm.trajectoryBenchmark();
-  assert.equal(b.models.length, tsfm.TRAJECTORY_MODELS.length);
+  const offline = b.models.filter((m) => m.offline);
+  assert.equal(b.models.length, tsfm.TRAJECTORY_MODELS.length + offline.length);
   const base = b.models.find((m) => m.id === 'persistence');
   assert.ok(Math.abs(base.mase - 1) < 1e-9);
   assert.ok(Math.abs(base.gain) < 1e-9);
@@ -46,6 +49,7 @@ test('trajectory benchmark: persistence is the MASE unit and the learned models 
   for (const e of b.examples) {
     assert.equal(e.actual.length, 5);
     for (const m of tsfm.TRAJECTORY_MODELS) assert.equal(e.predictions[m.id].length, 2, m.id);
+    for (const m of offline) assert.equal(e.predictions[m.id].length, 2, m.id);
   }
   assert.ok(b.targetPassengers > 5000);
 });
@@ -64,8 +68,32 @@ test('trajectory report without the LLM strips internals and keeps the offline r
   const r = await tsfm.trajectoryReport({ withLlm: false });
   assert.equal(r._preds, undefined);
   assert.equal(r.llm.available, false);
-  assert.equal(r.models.length, tsfm.TRAJECTORY_MODELS.length);
+  assert.equal(r.models.length, tsfm.trajectoryBenchmark().models.length);
   assert.ok(r.source && r.source.url);
+});
+
+test('offline forecasts join the leaderboard and are scored like the rest', () => {
+  const bench = tsfm.trajectoryBenchmark();
+  const row = bench.models.find((m) => m.id === 'chronos_bolt_tiny');
+  assert.ok(row, 'the stored Chronos-Bolt run competes');
+  assert.equal(row.scored, bench.series, 'it forecast every series');
+  assert.ok(row.offline && row.offline.model && row.offline.device === 'cpu');
+  assert.ok(row.mase > 0 && row.mase < 1, `MASE ${row.mase}: it beats carrying the last value forward`);
+
+  // The stored file must cover the same series the benchmark runs on, with usable percentages.
+  const doc = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'offline-forecasts.json'), 'utf8'));
+  const stored = doc.models.find((m) => m.id === 'chronos_bolt_tiny');
+  for (const s of tsfm.trajectories()) {
+    const p = stored.predictions[s.key];
+    assert.ok(Array.isArray(p) && p.length === 2, `a forecast for ${s.key}`);
+    assert.ok(p.every((v) => Number.isFinite(v) && v >= 0 && v <= 100), `${s.key} is a percentage`);
+  }
+
+  // Every offline model needs a name on the page, in both languages.
+  const i18n = fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n.js'), 'utf8');
+  for (const m of doc.models) {
+    assert.equal(i18n.split(`'ml.model.${m.id}'`).length - 1, 2, `ml.model.${m.id} in en and hi`);
+  }
 });
 
 const live = tsfm.llmAvailable() && !process.env.SKIP_LLM_TESTS;

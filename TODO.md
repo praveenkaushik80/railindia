@@ -61,7 +61,7 @@
   fitted with two binomial logistic regressions, cross-validated against the cells themselves. The
   page shows the measured cell next to the fitted estimate, and `tools/collect-availability.js`
   plus `tools/build-training-set.js` scaffold a longitudinal collector for your own data.
-- [x] **Audit with tests.** `npm test` runs 50 checks with Node's own runner (no dependencies):
+- [x] **Audit with tests.** `npm test` runs 51 checks with Node's own runner (no dependencies):
   timetable helpers, forecasters, booking model, foundation-model benchmark, every HTTP endpoint
   including its error paths, English/Hindi parity and the data tools on fixtures. Fixes found on
   the way: an unknown waiting-list quota was silently treated as GNWL (now a 400), models that
@@ -107,3 +107,14 @@
   withdrawal is a marker under `private/feedback/v1/removals/`; every reader skips those numbers
   and the numbering carries on. The four test entries left during development were removed this
   way, so the first digest starts empty.
+- [x] **A pretrained time-series model that runs on a CPU.** The MicroLLM lab checkpoints
+  (SmolLM2 135M/360M, GPT-2 124M, MiniMind2 Small) were put through the LLMTime recipe on the
+  trajectory split with `tools/micro-llm-trajectories.py`: all four came out worse than carrying
+  the last value forward (MASE 1.15–1.77), with most of GPT-2's and MiniMind2's answers holding
+  no usable number, so none of them is used. A real foundation model does the job instead:
+  `tools/chronos-trajectories.py` runs Chronos-Bolt tiny (9M parameters) on a plain CPU in about
+  a second for all 59 series, scoring MAE 10.5 pp, MASE 0.84 and 67% inside the published CI —
+  third on the leaderboard, ahead of patch retrieval and the cloud language model.
+  `tools/score-external-trajectories.js --save` stores such a run in `data/offline-forecasts.json`,
+  and `lib/tsfm.js` scores it on `/insights` with the same code and weights as every other row,
+  tagged as an offline run with its model, size and date. English and Hindi.
