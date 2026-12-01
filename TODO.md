@@ -61,7 +61,7 @@
   fitted with two binomial logistic regressions, cross-validated against the cells themselves. The
   page shows the measured cell next to the fitted estimate, and `tools/collect-availability.js`
   plus `tools/build-training-set.js` scaffold a longitudinal collector for your own data.
-- [x] **Audit with tests.** `npm test` runs 35 checks with Node's own runner (no dependencies):
+- [x] **Audit with tests.** `npm test` runs 39 checks with Node's own runner (no dependencies):
   timetable helpers, forecasters, booking model, foundation-model benchmark, every HTTP endpoint
   including its error paths, English/Hindi parity and the data tools on fixtures. Fixes found on
   the way: an unknown waiting-list quota was silently treated as GNWL (now a 400), models that
@@ -77,3 +77,12 @@
   inside-CI and direction scores, `/api/booking/trajectory`), shown in a new panel on `/insights`
   with a per-series chart. `tools/export-trajectories.js` writes the same split as CSV for
   Chronos/TimesFM/TTM runs offline. English and Hindi.
+- [x] **A suggestion box instead of placeholder contact addresses.** The footer's `hello@railindia.example`
+  links are gone; in their place is a small box with an optional email address and a suggestion,
+  posted to `/api/feedback` (4–2,000 characters, address checked, honeypot field, five per visitor
+  per ten minutes). Each suggestion is stored as one JSON object in the project's durable storage
+  under `private/feedback/v1/`, which the platform never serves to the web, falling back to
+  `data/feedback.jsonl` when the app runs without platform credentials. They are read back with
+  `node tools/read-feedback.js`, or over `GET /api/feedback`, which exists only when
+  `RAILINDIA_ADMIN_TOKEN` is set. English and Hindi, and the footer no longer claims that nothing
+  is kept about you.

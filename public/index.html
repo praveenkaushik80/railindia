@@ -215,6 +215,26 @@
   .foot-col ul { list-style: none; margin: 0; padding: 0; }
   .foot-col li { margin-bottom: 10px; }
   .foot-col a { font-size: 14px; }
+  .suggest p { font-size: 13.5px; color: #a8a6a1; margin: 0 0 12px; max-width: 34ch; }
+  .suggest form { display: grid; gap: 8px; }
+  .suggest input, .suggest textarea {
+    width: 100%; box-sizing: border-box; font: inherit; font-size: 14px;
+    color: #f3f2ef; background: #1b1d20; border: 1px solid #34363a;
+    border-radius: 10px; padding: 9px 11px;
+  }
+  .suggest textarea { min-height: 76px; resize: vertical; line-height: 1.45; }
+  .suggest input::placeholder, .suggest textarea::placeholder { color: #85837e; }
+  .suggest input:focus, .suggest textarea:focus { outline: none; border-color: #6f8dff; }
+  .suggest .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .suggest button {
+    justify-self: start; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    color: #fff; background: var(--accent); border: 0; border-radius: 999px; padding: 9px 20px;
+  }
+  .suggest button:hover { background: #2563eb; }
+  .suggest button[disabled] { opacity: .6; cursor: default; }
+  .suggest .note { font-size: 12.5px; color: #a8a6a1; margin: 2px 0 0; min-height: 1.2em; }
+  .suggest .note.bad { color: #ffb4a8; }
+  .suggest .note.good { color: #9ae6a6; }
   .foot-bottom {
     display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
     border-top: 1px solid #2a2c2f; margin-top: 40px; padding-top: 18px;
@@ -701,7 +721,7 @@
         <p class="foot-statement" data-i18n-html="home.footer.statement">Built from an open timetable.<br>Ready for any station.</p>
         <p data-i18n="home.footer.about">
           A travel-time map of the Indian Railways network, built from an open timetable feed.
-          Free to use, no account, nothing stored about you.
+          Free to use, no account, and nothing kept about you unless you leave a suggestion.
         </p>
       </div>
       <div class="foot-col">
@@ -723,14 +743,21 @@
         </ul>
       </div>
       <div class="foot-col">
-        <h3 data-i18n="home.footer.contact">Contact</h3>
-        <!-- Replace these placeholder contact links with your own address and handles. -->
-        <ul>
-          <li><a href="mailto:hello@railindia.example">hello@railindia.example</a></li>
-          <li><a href="mailto:hello@railindia.example?subject=RailIndia%20bug%20report" data-i18n="home.footer.contact.bug">Report a problem</a></li>
-          <li><a href="mailto:hello@railindia.example?subject=Missing%20or%20wrong%20train" data-i18n="home.footer.contact.correction">Timetable correction</a></li>
-          <li><a href="/health" data-i18n="home.footer.contact.status">Service status</a></li>
-        </ul>
+        <h3 data-i18n="home.footer.contact">Suggestions</h3>
+        <div class="suggest">
+          <p data-i18n="home.footer.suggest.intro">A missing train, a wrong time, an idea for the map? Leave it here and it reaches us directly.</p>
+          <form id="suggestForm" novalidate>
+            <label class="hp" aria-hidden="true">Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+            <input id="suggestEmail" type="email" autocomplete="email" maxlength="200"
+                   data-i18n-placeholder="home.footer.suggest.email" placeholder="Your email (optional)"
+                   data-i18n-aria-label="home.footer.suggest.email" aria-label="Your email (optional)">
+            <textarea id="suggestMessage" maxlength="2000" required
+                      data-i18n-placeholder="home.footer.suggest.message" placeholder="Your suggestion"
+                      data-i18n-aria-label="home.footer.suggest.message" aria-label="Your suggestion"></textarea>
+            <button type="submit" data-i18n="home.footer.suggest.send">Send</button>
+          </form>
+          <p class="note" id="suggestNote" role="status" aria-live="polite"></p>
+        </div>
       </div>
     </div>
     <div class="foot-bottom">
@@ -832,6 +859,51 @@
     }, { rootMargin: '-25% 0px -60% 0px' });
     steps.forEach((s) => io.observe(s));
   }
+
+  // The suggestion box: one POST, and whatever comes back is said in the reader's language.
+  const suggestForm = document.getElementById('suggestForm');
+  const suggestNote = document.getElementById('suggestNote');
+  const say = (key, kind) => {
+    suggestNote.textContent = t(key);
+    suggestNote.className = `note ${kind}`;
+    suggestNote.dataset.noteKey = key;
+    suggestNote.dataset.noteKind = kind;
+  };
+  onLangChange(() => { if (suggestNote.dataset.noteKey) say(suggestNote.dataset.noteKey, suggestNote.dataset.noteKind); });
+  suggestForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = suggestForm.querySelector('button');
+    const email = document.getElementById('suggestEmail');
+    const message = document.getElementById('suggestMessage');
+    if (message.value.trim().length < 4) return say('home.footer.suggest.tooShort', 'bad');
+    button.disabled = true;
+    say('home.footer.suggest.sending', '');
+    try {
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.value,
+          message: message.value,
+          website: suggestForm.elements.website.value,
+          page: location.pathname + location.hash,
+          lang: document.documentElement.lang,
+        }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && body.ok) {
+        suggestForm.reset();
+        say('home.footer.suggest.thanks', 'good');
+      } else {
+        const known = ['tooShort', 'tooLong', 'badEmail', 'tooMany'];
+        say(`home.footer.suggest.${known.includes(body.error) ? body.error : 'failed'}`, 'bad');
+      }
+    } catch {
+      say('home.footer.suggest.failed', 'bad');
+    } finally {
+      button.disabled = false;
+    }
+  });
 </script>
 </body>
 </html>

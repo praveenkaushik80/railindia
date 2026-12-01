@@ -1,6 +1,13 @@
 // HTTP tests: the real server on a random port, every JSON endpoint, every page.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const os = require('node:os');
+const path = require('node:path');
+
+// The suggestion box must not write to the project's real storage while testing.
+process.env.RAILINDIA_FEEDBACK_BACKEND = 'file';
+process.env.RAILINDIA_FEEDBACK_FILE = path.join(os.tmpdir(), `railindia-feedback-${process.pid}.jsonl`);
+process.env.RAILINDIA_ADMIN_TOKEN = 'test-token';
 
 const { server } = require('../server');
 
@@ -98,4 +105,24 @@ test('/api/chat rejects GET and bad bodies', async () => {
   assert.equal(res.status, 400);
   const empty = await fetch(base + '/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"messages":[]}' });
   assert.equal(empty.status, 400);
+});
+
+test('/api/feedback stores a suggestion and reads it back with the token', async () => {
+  const post = (body) => fetch(base + '/api/feedback', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+
+  const ok = await post({ email: 'rider@example.com', message: 'Please add Konkan Railway halts.', lang: 'en' });
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).ok, true);
+
+  assert.equal((await post({ message: 'hi' })).status, 400, 'too short');
+  assert.equal((await post({ email: 'not-an-address', message: 'A real suggestion.' })).status, 400, 'bad email');
+  assert.equal((await post({ message: 'A real suggestion.', website: 'spam' })).status, 400, 'honeypot');
+
+  assert.equal((await get('/api/feedback')).status, 401, 'reading needs the token');
+  const read = await get('/api/feedback?token=test-token');
+  assert.equal(read.status, 200);
+  assert.equal(read.json.items[0].email, 'rider@example.com');
+  assert.match(read.json.items[0].message, /Konkan/);
 });

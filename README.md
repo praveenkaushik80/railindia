@@ -42,6 +42,7 @@ trajectory exporter on fixture readings.
 | `lib/network.js` | The timetable in memory plus every search over it (map times, journeys, direct trains, station lookup) |
 | `lib/chat.js` | The assistant: prompt, tools, the model loop and its server-sent event stream |
 | `lib/demand.js`, `lib/booking.js`, `lib/tsfm.js` | Demand forecasters and backtest; booking model on the PNR Predict data; foundation-model forecasting (LLM zero-shot and the trajectory benchmark) |
+| `lib/feedback.js` | The footer suggestion box: validation, rate limit and durable storage |
 | `public/index.html` | Landing page: what the map, journey planner and assistant do, with screenshots |
 | `public/map.html` | Map, panels and all map/journey rendering |
 | `public/insights.html` | The models page: forecast, leaderboard, booking chance, trajectory benchmark, method |
@@ -72,6 +73,28 @@ the timetable comes from a community GTFS feed with no stated licence, and the w
 outcomes come from PNR Predict under CC BY 4.0, which requires attribution. What applies to
 each file, and to the map tiles and the runtime model endpoint, is set out in
 [DATA-LICENSES.md](DATA-LICENSES.md).
+
+## Suggestions from the footer
+
+The footer carries a small box: an optional email address and a suggestion. `POST /api/feedback`
+validates it (4–2,000 characters, a plausible address, a honeypot field, five per visitor per ten
+minutes) and stores it as one small JSON object per suggestion.
+
+Nothing is written to the container filesystem, which is temporary. Each suggestion goes to the
+project's durable object storage under `private/feedback/v1/000001.json`, a prefix the platform
+gateway never serves to the web. Without platform credentials — a plain `node server.js`, or the
+test suite — the same records are appended to `data/feedback.jsonl` instead.
+
+Read them back from a terminal:
+
+```bash
+node tools/read-feedback.js           # newest first
+node tools/read-feedback.js --json
+```
+
+There is also `GET /api/feedback`, which returns the same list as JSON. It exists **only** when
+`RAILINDIA_ADMIN_TOKEN` is set in the environment (otherwise the route answers 404) and needs that
+token as `?token=` or an `X-Admin-Token` header.
 
 ## Ask RailIndia
 

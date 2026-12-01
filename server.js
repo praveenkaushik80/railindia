@@ -11,6 +11,7 @@ const { handleChat } = require('./lib/chat');
 const demand = require('./lib/demand');
 const booking = require('./lib/booking');
 const tsfm = require('./lib/tsfm');
+const feedback = require('./lib/feedback');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -133,6 +134,35 @@ async function handle(req, res) {
     try { payload = await readJsonBody(req); }
     catch (e) { return send(res, 400, JSON.stringify({ error: e.message })); }
     return handleChat(req, res, payload);
+  }
+
+  // The suggestion box in the footer. POST leaves one; GET reads them back and exists only
+  // when RAILINDIA_ADMIN_TOKEN is configured, so nothing is readable from the web by default.
+  if (url.pathname === '/api/feedback') {
+    if (req.method === 'GET') {
+      const token = process.env.RAILINDIA_ADMIN_TOKEN;
+      if (!token) return send(res, 404, JSON.stringify({ error: 'not found' }));
+      const given = req.headers['x-admin-token'] || url.searchParams.get('token') || '';
+      if (given !== token) return send(res, 401, JSON.stringify({ error: 'bad token' }));
+      const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit')) || 200));
+      const items = await feedback.list({ limit });
+      return send(res, 200, JSON.stringify({ count: items.length, items }));
+    }
+    if (req.method !== 'POST') return send(res, 405, JSON.stringify({ error: 'use POST' }));
+    let payload;
+    try { payload = await readJsonBody(req); }
+    catch (e) { return send(res, 400, JSON.stringify({ error: e.message })); }
+    const who = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
+    if (!feedback.allow(who)) return send(res, 429, JSON.stringify({ error: 'tooMany' }));
+    const { error, record } = feedback.validate(payload);
+    if (error) return send(res, 400, JSON.stringify({ error }));
+    try {
+      const stored = await feedback.add(record);
+      return send(res, 200, JSON.stringify({ ok: true, seq: stored.seq }));
+    } catch (e) {
+      console.error('storing a suggestion failed:', e);
+      return send(res, 502, JSON.stringify({ error: 'notStored' }));
+    }
   }
 
   return serveStatic(res, url.pathname);
