@@ -61,7 +61,7 @@
   fitted with two binomial logistic regressions, cross-validated against the cells themselves. The
   page shows the measured cell next to the fitted estimate, and `tools/collect-availability.js`
   plus `tools/build-training-set.js` scaffold a longitudinal collector for your own data.
-- [x] **Audit with tests.** `npm test` runs 44 checks with Node's own runner (no dependencies):
+- [x] **Audit with tests.** `npm test` runs 49 checks with Node's own runner (no dependencies):
   timetable helpers, forecasters, booking model, foundation-model benchmark, every HTTP endpoint
   including its error paths, English/Hindi parity and the data tools on fixtures. Fixes found on
   the way: an unknown waiting-list quota was silently treated as GNWL (now a 400), models that
@@ -92,3 +92,12 @@
   leaves out, so no suggestion is lost. Each theme carries a priority, the change it asks for and
   the suggestions behind it; the header lists the addresses waiting for a reply. A Manus schedule
   runs it every Monday morning and reports the digest in this task.
+- [x] **A visible confirmation and a captcha on the suggestion box.** A stored suggestion replaces
+  the form with a green panel that says it arrived, with a "Send another" button that brings the
+  empty form back. Before anything is stored the sender must solve a small sum: `lib/captcha.js`
+  issues it from `GET /api/feedback/challenge` as `{question, token, expires}`, where the token is
+  HMAC-signed and carries only a nonce, the expiry and a hash of the answer. A missing, tampered,
+  expired, replayed or wrong answer is refused with 400 `{"error":"captcha"}`; a token lasts ten
+  minutes and posts one suggestion. That sits alongside the honeypot field and the limit of five
+  posts per visitor per ten minutes, which answers 429 `tooMany`. English and Hindi, covered by
+  `test/captcha.test.js` and the HTTP tests, with `tools/smoke-feedback.sh` for the live flow.

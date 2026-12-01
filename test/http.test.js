@@ -123,9 +123,16 @@ test('/api/chat rejects GET and bad bodies', async () => {
 });
 
 test('/api/feedback stores a suggestion and reads it back with the token', async () => {
-  const post = (body) => fetch(base + '/api/feedback', {
+  const raw = (body) => fetch(base + '/api/feedback', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
+  // Every suggestion needs a solved challenge, so each call fetches a fresh one.
+  const post = async (body) => {
+    const challenge = (await get('/api/feedback/challenge')).json;
+    const [a, op, b] = challenge.question.split(' ');
+    const answer = op === '+' ? Number(a) + Number(b) : Number(a) - Number(b);
+    return raw({ captchaToken: challenge.token, captchaAnswer: answer, ...body });
+  };
 
   const ok = await post({ email: 'rider@example.com', message: 'Please add Konkan Railway halts.', lang: 'en' });
   assert.equal(ok.status, 200);
@@ -135,9 +142,34 @@ test('/api/feedback stores a suggestion and reads it back with the token', async
   assert.equal((await post({ email: 'not-an-address', message: 'A real suggestion.' })).status, 400, 'bad email');
   assert.equal((await post({ message: 'A real suggestion.', website: 'spam' })).status, 400, 'honeypot');
 
+  const noCaptcha = await raw({ message: 'A real suggestion with no spam check.' });
+  assert.equal(noCaptcha.status, 400, 'a suggestion without a solved challenge is refused');
+  assert.equal((await noCaptcha.json()).error, 'captcha');
+
   assert.equal((await get('/api/feedback')).status, 401, 'reading needs the token');
   const read = await get('/api/feedback?token=test-token');
   assert.equal(read.status, 200);
   assert.equal(read.json.items[0].email, 'rider@example.com');
   assert.match(read.json.items[0].message, /Konkan/);
+});
+
+test('the rate limit answers 429 before anything is stored', async () => {
+  // The limit is five per visitor per ten minutes; the test above already spent some of them.
+  let last;
+  for (let i = 0; i < 8; i += 1) {
+    const challenge = (await get('/api/feedback/challenge')).json;
+    const [a, op, b] = challenge.question.split(' ');
+    last = await fetch(base + '/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: `Flood attempt number ${i}.`,
+        captchaToken: challenge.token,
+        captchaAnswer: op === '+' ? Number(a) + Number(b) : Number(a) - Number(b),
+      }),
+    });
+    if (last.status === 429) break;
+  }
+  assert.equal(last.status, 429);
+  assert.equal((await last.json()).error, 'tooMany');
 });

@@ -33,6 +33,8 @@ server on a random port and exercises every endpoint, including the 400/404/405/
 path traversal. `test/i18n-tools.test.js` checks English/Hindi parity (keys, placeholders,
 markup), that every key the pages use exists, and the collector, training-set builder and
 trajectory exporter on fixture readings.
+`test/feedback.test.js` and `test/captcha.test.js` cover suggestion validation, the rate limit
+and the signed arithmetic challenge (expiry, single use, tampering, wrong answers).
 
 ## Project structure
 
@@ -43,6 +45,7 @@ trajectory exporter on fixture readings.
 | `lib/chat.js` | The assistant: prompt, tools, the model loop and its server-sent event stream |
 | `lib/demand.js`, `lib/booking.js`, `lib/tsfm.js` | Demand forecasters and backtest; booking model on the PNR Predict data; foundation-model forecasting (LLM zero-shot and the trajectory benchmark) |
 | `lib/feedback.js` | The footer suggestion box: validation, rate limit and durable storage |
+| `lib/captcha.js` | The signed single-use arithmetic challenge that guards the suggestion box |
 | `public/index.html` | Landing page: what the map, journey planner and assistant do, with screenshots |
 | `public/map.html` | Map, panels and all map/journey rendering |
 | `public/insights.html` | The models page: forecast, leaderboard, booking chance, trajectory benchmark, method |
@@ -79,6 +82,21 @@ each file, and to the map tiles and the runtime model endpoint, is set out in
 The footer carries a small box: an optional email address and a suggestion. `POST /api/feedback`
 validates it (4–2,000 characters, a plausible address, a honeypot field, five per visitor per ten
 minutes) and stores it as one small JSON object per suggestion.
+When a suggestion is stored the form is replaced by a green panel that says so, with a
+"Send another" button that brings the empty form back.
+
+### Keeping bots out
+
+Three cheap checks sit in front of the store: a honeypot field no person can see, a limit of five
+posts per visitor per ten minutes (HTTP 429 `tooMany`), and a small sum the sender has to solve.
+`GET /api/feedback/challenge` returns `{question:"7 + 5", token, expires}`. The token is an
+HMAC-signed payload holding only a nonce, the expiry and a hash of the answer, so the answer
+cannot be read out of it and the server remembers nothing between the two requests. A suggestion
+must carry `captchaToken` and `captchaAnswer`; anything else is refused with 400
+`{"error":"captcha"}` before validation. A token lasts ten minutes and posts one suggestion:
+replaying it fails with reason `already used`. The page fetches a challenge when the box is first
+focused and a fresh one after every attempt. `tools/smoke-feedback.sh [base-url]` walks the whole
+flow (correct answer, replay, wrong answer, no captcha, rate limit) against a running server.
 
 Nothing is written to the container filesystem, which is temporary. Each suggestion goes to the
 project's durable object storage under `private/feedback/v1/000001.json`, a prefix the platform

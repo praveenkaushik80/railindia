@@ -12,6 +12,7 @@ const demand = require('./lib/demand');
 const booking = require('./lib/booking');
 const tsfm = require('./lib/tsfm');
 const feedback = require('./lib/feedback');
+const captcha = require('./lib/captcha');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -155,6 +156,9 @@ async function handle(req, res) {
 
   // The suggestion box in the footer. POST leaves one; GET reads them back and exists only
   // when RAILINDIA_ADMIN_TOKEN is configured, so nothing is readable from the web by default.
+  // A challenge from /api/feedback/challenge must be solved with each suggestion.
+  if (url.pathname === '/api/feedback/challenge') return send(res, 200, JSON.stringify(captcha.issue()));
+
   if (url.pathname === '/api/feedback') {
     if (req.method === 'GET') {
       const token = process.env.RAILINDIA_ADMIN_TOKEN;
@@ -171,6 +175,8 @@ async function handle(req, res) {
     catch (e) { return send(res, 400, JSON.stringify({ error: e.message })); }
     const who = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
     if (!feedback.allow(who)) return send(res, 429, JSON.stringify({ error: 'tooMany' }));
+    const failed = captcha.verify(payload.captchaToken, payload.captchaAnswer);
+    if (failed) return send(res, 400, JSON.stringify({ error: 'captcha', reason: failed }));
     const { error, record } = feedback.validate(payload);
     if (error) return send(res, 400, JSON.stringify({ error }));
     try {

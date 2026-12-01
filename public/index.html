@@ -223,6 +223,8 @@
     border-radius: 10px; padding: 9px 11px;
   }
   .suggest textarea { min-height: 76px; resize: vertical; line-height: 1.45; }
+  .suggest .check { display: grid; grid-template-columns: minmax(0, 1fr) 86px; gap: 8px; align-items: center; }
+  .suggest .check span { font-size: 13px; color: #a8a6a1; }
   .suggest input::placeholder, .suggest textarea::placeholder { color: #85837e; }
   .suggest input:focus, .suggest textarea:focus { outline: none; border-color: #6f8dff; }
   .suggest .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
@@ -235,6 +237,17 @@
   .suggest .note { font-size: 12.5px; color: #a8a6a1; margin: 2px 0 0; min-height: 1.2em; }
   .suggest .note.bad { color: #ffb4a8; }
   .suggest .note.good { color: #9ae6a6; }
+  .suggest .done {
+    background: #16251b; border: 1px solid #2f5a3a; border-radius: 12px;
+    padding: 14px 16px; color: #d9f0de;
+  }
+  .suggest .done strong { display: block; font-size: 15px; color: #a8e6b4; margin-bottom: 4px; }
+  .suggest .done p { font-size: 13.5px; color: #c2d8c6; margin: 0 0 10px; max-width: none; }
+  .suggest .done button {
+    font: inherit; font-size: 13.5px; cursor: pointer; color: #d9f0de;
+    background: transparent; border: 1px solid #3c6b49; border-radius: 999px; padding: 6px 14px;
+  }
+  .suggest .done button:hover { border-color: #5e9c6e; color: #fff; }
   .foot-bottom {
     display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
     border-top: 1px solid #2a2c2f; margin-top: 40px; padding-top: 18px;
@@ -754,9 +767,20 @@
             <textarea id="suggestMessage" maxlength="2000" required
                       data-i18n-placeholder="home.footer.suggest.message" placeholder="Your suggestion"
                       data-i18n-aria-label="home.footer.suggest.message" aria-label="Your suggestion"></textarea>
+            <label class="check">
+              <span id="suggestSum" data-i18n="home.footer.suggest.captchaLoading">Loading the spam check…</span>
+              <input id="suggestAnswer" type="text" inputmode="numeric" autocomplete="off" maxlength="3"
+                     data-i18n-placeholder="home.footer.suggest.captchaAnswer" placeholder="Answer"
+                     data-i18n-aria-label="home.footer.suggest.captchaAnswer" aria-label="Answer">
+            </label>
             <button type="submit" data-i18n="home.footer.suggest.send">Send</button>
           </form>
           <p class="note" id="suggestNote" role="status" aria-live="polite"></p>
+          <div class="done" id="suggestDone" role="status" aria-live="polite" hidden>
+            <strong data-i18n="home.footer.suggest.doneTitle">Suggestion received</strong>
+            <p data-i18n="home.footer.suggest.doneBody">Thank you. It is saved and read with the week's others. Your address is only used to reply.</p>
+            <button type="button" id="suggestAgain" data-i18n="home.footer.suggest.again">Send another</button>
+          </div>
         </div>
       </div>
     </div>
@@ -863,19 +887,55 @@
   // The suggestion box: one POST, and whatever comes back is said in the reader's language.
   const suggestForm = document.getElementById('suggestForm');
   const suggestNote = document.getElementById('suggestNote');
+  const suggestDone = document.getElementById('suggestDone');
+  const suggestSum = document.getElementById('suggestSum');
+  const suggestAnswer = document.getElementById('suggestAnswer');
   const say = (key, kind) => {
     suggestNote.textContent = t(key);
     suggestNote.className = `note ${kind}`;
     suggestNote.dataset.noteKey = key;
     suggestNote.dataset.noteKind = kind;
   };
-  onLangChange(() => { if (suggestNote.dataset.noteKey) say(suggestNote.dataset.noteKey, suggestNote.dataset.noteKind); });
+  const clearNote = () => { suggestNote.textContent = ''; suggestNote.className = 'note'; delete suggestNote.dataset.noteKey; };
+
+  // The spam check: a sum from the server with a signed token, fetched the first time the
+  // visitor touches the box and again after every attempt, so a token is never reused.
+  let challenge = null;
+  const showSum = () => {
+    suggestSum.textContent = challenge
+      ? t('home.footer.suggest.captcha', { sum: challenge.question })
+      : t('home.footer.suggest.captchaLoading');
+  };
+  const loadChallenge = async () => {
+    try {
+      const res = await fetch('/api/feedback/challenge');
+      challenge = res.ok ? await res.json() : null;
+    } catch { challenge = null; }
+    showSum();
+  };
+  suggestForm.addEventListener('focusin', () => { if (!challenge) loadChallenge(); }, { once: true });
+
+  onLangChange(() => {
+    if (suggestNote.dataset.noteKey) say(suggestNote.dataset.noteKey, suggestNote.dataset.noteKind);
+    showSum();
+  });
+
+  document.getElementById('suggestAgain').addEventListener('click', () => {
+    suggestDone.hidden = true;
+    suggestForm.hidden = false;
+    clearNote();
+    document.getElementById('suggestMessage').focus();
+  });
+
   suggestForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const button = suggestForm.querySelector('button');
     const email = document.getElementById('suggestEmail');
     const message = document.getElementById('suggestMessage');
     if (message.value.trim().length < 4) return say('home.footer.suggest.tooShort', 'bad');
+    if (!challenge) await loadChallenge();
+    if (!challenge) return say('home.footer.suggest.failed', 'bad');
+    if (!suggestAnswer.value.trim()) return say('home.footer.suggest.captchaMissing', 'bad');
     button.disabled = true;
     say('home.footer.suggest.sending', '');
     try {
@@ -888,20 +948,31 @@
           website: suggestForm.elements.website.value,
           page: location.pathname + location.hash,
           lang: document.documentElement.lang,
+          captchaToken: challenge.token,
+          captchaAnswer: suggestAnswer.value,
         }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok && body.ok) {
         suggestForm.reset();
-        say('home.footer.suggest.thanks', 'good');
+        clearNote();
+        suggestForm.hidden = true;
+        suggestDone.hidden = false;
       } else {
-        const known = ['tooShort', 'tooLong', 'badEmail', 'tooMany'];
-        say(`home.footer.suggest.${known.includes(body.error) ? body.error : 'failed'}`, 'bad');
+        const known = {
+          tooShort: 'tooShort', tooLong: 'tooLong', badEmail: 'badEmail',
+          tooMany: 'tooMany', captcha: 'captchaWrong',
+        };
+        say(`home.footer.suggest.${known[body.error] || 'failed'}`, 'bad');
       }
     } catch {
       say('home.footer.suggest.failed', 'bad');
     } finally {
       button.disabled = false;
+      // Every attempt spends its sum, right or wrong.
+      suggestAnswer.value = '';
+      challenge = null;
+      loadChallenge();
     }
   });
 </script>
