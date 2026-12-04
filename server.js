@@ -13,6 +13,7 @@ const booking = require('./lib/booking');
 const tsfm = require('./lib/tsfm');
 const feedback = require('./lib/feedback');
 const captcha = require('./lib/captcha');
+const { handleMcp } = require('./lib/mcp');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -93,6 +94,9 @@ async function handle(req, res) {
 
   if (url.pathname === '/health') return send(res, 200, '{"ok":true}');
   if (url.pathname === '/api/stations') return send(res, 200, stationsBody);
+
+  // Model Context Protocol: the timetable tools and the booking model for outside AI clients.
+  if (url.pathname === '/mcp' || url.pathname === '/mcp/') return handleMcp(req, res, readJsonBody);
 
   // Demand forecasting: five models over the same simulated history, scored against each other,
   // plus a language model used zero-shot as a time-series foundation model (/api/forecast/llm).

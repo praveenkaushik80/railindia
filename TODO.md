@@ -61,7 +61,7 @@
   fitted with two binomial logistic regressions, cross-validated against the cells themselves. The
   page shows the measured cell next to the fitted estimate, and `tools/collect-availability.js`
   plus `tools/build-training-set.js` scaffold a longitudinal collector for your own data.
-- [x] **Audit with tests.** `npm test` runs 53 checks with Node's own runner (no dependencies):
+- [x] **Audit with tests.** `npm test` runs 58 checks with Node's own runner (no dependencies):
   timetable helpers, forecasters, booking model, foundation-model benchmark, every HTTP endpoint
   including its error paths, English/Hindi parity and the data tools on fixtures. Fixes found on
   the way: an unknown waiting-list quota was silently treated as GNWL (now a 400), models that
@@ -128,3 +128,12 @@
   lost to persistence (Chronos-Bolt small, GPT-2 124M, SmolLM2 135M/360M, MiniMind2-Small) are
   kept as comparison-only rows so the negative result stays visible without polluting the
   leaderboard. `GET /api/compare`, English and Hindi.
+- [x] **RailIndia as an MCP server at `/mcp`.** The assistant's four timetable tools
+  (`find_stations`, `direct_trains`, `fastest_journey`, `reachable_within`) and the waitlist
+  model (`booking_chance`) are offered to Claude, ChatGPT, Cursor and other MCP clients over the
+  Streamable HTTP transport, stateless and dependency-free in `lib/mcp.js`. The tool definitions
+  are shared with `lib/chat.js`, every tool is read-only, journey and reach answers carry a map
+  link, and the server's instructions tell clients what RailIndia cannot do (live status, fares,
+  booking). Checked with the official MCP TypeScript SDK client, the MCP Inspector CLI and a
+  model-driven agent over public HTTPS; `test/mcp.test.js` covers the protocol, every tool,
+  error paths, batches and the origin check.

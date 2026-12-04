@@ -25,6 +25,8 @@
 <details open>
 <summary><h2>Updates</h2></summary>
 
+- [Dec '26] **RailIndia as an MCP server**: `POST /mcp` offers the assistant's four timetable tools and the booking-chance model to Claude, ChatGPT, Cursor and any other MCP client, read-only and with no key.
+- [Dec '26] **Model comparison page**: `/compare` puts every scored forecaster on one table with MAE, MASE, CI coverage and CPU time per series.
 - [Dec '26] **A suggestion box that bots cannot farm**: a signed single-use arithmetic challenge, a honeypot field and a per-visitor rate limit sit in front of durable storage, with a visible confirmation panel when a suggestion lands.
 - [Dec '26] **Weekly feedback digest**: `tools/summarize-feedback.js` groups the week's suggestions into themes with a language model, repairs the model's bookkeeping, and never loses a suggestion.
 - [Nov '26] **Time-series foundation models**: LLMTime zero-shot forecasting and a 59-series chart-approach trajectory benchmark on the PNR Predict data, scored leave-one-series-out.
@@ -184,6 +186,50 @@ then `localStorage` (`railindia-lang`), then the browser, and `/api/chat` receiv
 assistant answers in Hindi on a Hindi page. `tools/sync-en-keys.py` copies new English strings
 out of the markup into the `en` table, and the tests fail on any key, placeholder or tag that
 exists in one language but not the other.
+
+</details>
+
+### Use it from Claude and other AI apps (MCP)
+
+The same tools are offered to outside assistants over the
+[Model Context Protocol](https://modelcontextprotocol.io/) at **`/mcp`**, so an AI app can plan
+Indian rail journeys with RailIndia's timetable instead of guessing:
+
+| Tool | What it answers |
+|---|---|
+| `find_stations` | station codes for a place name |
+| `direct_trains` | trains between two stations, with running days |
+| `fastest_journey` | the shortest real journey on a date, with changes, plus a map link |
+| `reachable_within` | how many stations are reachable in N hours, and the farthest |
+| `booking_chance` | the chance a waitlisted ticket can travel, and of a full berth |
+
+```bash
+# Claude Code
+claude mcp add --transport http railindia https://railindia-v4zcf6q9.manus.space/mcp
+```
+
+In Claude (web or desktop): **Settings → Connectors → Add custom connector**, name it RailIndia
+and paste `https://railindia-v4zcf6q9.manus.space/mcp`; no authentication is needed. Any client
+that only speaks stdio can reach it through `npx -y mcp-remote <url>`.
+
+<details>
+<summary>How the endpoint works:</summary>
+<br>
+
+`lib/mcp.js` implements the Streamable HTTP transport statelessly: each `POST /mcp` carries one
+JSON-RPC message or a batch and gets plain JSON back, notifications get `202`, and `GET`/`DELETE`
+answer `405` because the server never pushes anything. It negotiates protocol versions
+2025-06-18, 2025-03-26 and 2024-11-05. The timetable tools are the assistant's own definitions
+and runners, imported from `lib/chat.js`, so the two can never disagree. Every tool is marked
+read-only, a bad argument comes back as a tool error the model can correct, requests are limited
+to 120 a minute per client (`RAILINDIA_MCP_RPM`), and a browser `Origin` from another site is
+refused so a web page cannot drive the endpoint through a visitor. Nothing touches the
+suggestion box or storage.
+
+```bash
+curl -s -X POST http://localhost:3000/mcp -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"booking_chance","arguments":{"waitlist":18,"class":"3A","days_before_departure":7}}}'
+```
 
 </details>
 
@@ -381,7 +427,7 @@ npm test              # node --test, no dependencies; ~10 s
 npm run test:offline  # the same without the language-model calls
 ```
 
-53 checks: timetable helpers, the forecasters (shape, determinism, metric arithmetic, leaderboard
+58 checks: timetable helpers, the forecasters (shape, determinism, metric arithmetic, leaderboard
 ordering), the booking model (monotone in the WL number, berth never above travel, no-RAC
 classes, observed-cell lookup, validation, cross-validated quality floors), the LLMTime encoding
 and trajectory benchmark, every HTTP endpoint including its 400/404/405/429/503 paths and path
